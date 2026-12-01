@@ -1,4 +1,5 @@
 #include "platform/platform_backend.h"
+#include "platform/windows/hosted_platform.h"
 
 #include <windows.h>
 #include <windowsx.h>
@@ -20,6 +21,42 @@ namespace lotui {
 namespace {
 
 constexpr wchar_t kWindowClassName[] = L"LotUI.PlatformWindow";
+constexpr wchar_t kHostedWindowClassName[] = L"LotUI.BindingsWindow";
+
+class HostedWindowClass {
+public:
+    explicit HostedWindowClass(const WNDCLASSEXW& registration)
+        : instance_(registration.hInstance) {
+        if (RegisterClassExW(&registration) == 0) {
+            throw std::runtime_error("failed to register the LotUI bindings window class");
+        }
+    }
+
+    ~HostedWindowClass() {
+        UnregisterClassW(kHostedWindowClassName, instance_);
+    }
+
+    HostedWindowClass(const HostedWindowClass&) = delete;
+    HostedWindowClass& operator=(const HostedWindowClass&) = delete;
+
+private:
+    HINSTANCE instance_;
+};
+
+class HostedDpiScope {
+public:
+    explicit HostedDpiScope(bool hosted)
+        : previous_(hosted
+            ? SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)
+            : nullptr) {}
+
+    ~HostedDpiScope() {
+        if (previous_) SetThreadDpiAwarenessContext(previous_);
+    }
+
+private:
+    DPI_AWARENESS_CONTEXT previous_;
+};
 
 class ClipboardSession {
 public:
@@ -146,7 +183,7 @@ void enablePerMonitorDpiAwareness() {
 
 class WindowsWindow final : public PlatformWindow {
 public:
-    explicit WindowsWindow(const WindowOptions& options);
+    explicit WindowsWindow(const WindowOptions& options, bool hosted);
     ~WindowsWindow() override;
 
     void show() override;
@@ -166,6 +203,8 @@ private:
     void updateClientSize();
     void updateDpiScale();
 
+    const bool hosted_;
+    std::optional<HostedWindowClass> hostedClass_;
     HWND window_{nullptr};
     DWORD windowStyle_{0};
     int minimumWidth_{0};
@@ -178,9 +217,11 @@ private:
     wchar_t pendingHighSurrogate_{0};
 };
 
-WindowsWindow::WindowsWindow(const WindowOptions& options)
-    : minimumWidth_(std::max(0, options.minimumWidth)),
+WindowsWindow::WindowsWindow(const WindowOptions& options, bool hosted)
+    : hosted_(hosted),
+      minimumWidth_(std::max(0, options.minimumWidth)),
       minimumHeight_(std::max(0, options.minimumHeight)) {
+    const HostedDpiScope dpiScope(hosted_);
     const HINSTANCE instance = GetModuleHandleW(nullptr);
 
     WNDCLASSEXW windowClass{};
@@ -188,9 +229,11 @@ WindowsWindow::WindowsWindow(const WindowOptions& options)
     windowClass.lpfnWndProc = &WindowsWindow::windowProcedure;
     windowClass.hInstance = instance;
     windowClass.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-    windowClass.lpszClassName = kWindowClassName;
+    windowClass.lpszClassName = hosted_ ? kHostedWindowClassName : kWindowClassName;
 
-    if (RegisterClassExW(&windowClass) == 0 &&
+    if (hosted_) {
+        hostedClass_.emplace(windowClass);
+    } else if (RegisterClassExW(&windowClass) == 0 &&
         GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
         throw std::runtime_error("failed to register the Win32 window class");
     }
@@ -211,7 +254,7 @@ WindowsWindow::WindowsWindow(const WindowOptions& options)
     const std::wstring title = utf8ToWide(options.title);
     window_ = CreateWindowExW(
         0,
-        kWindowClassName,
+        windowClass.lpszClassName,
         title.c_str(),
         style,
         CW_USEDEFAULT,
@@ -227,6 +270,17 @@ WindowsWindow::WindowsWindow(const WindowOptions& options)
         throw std::runtime_error("failed to create the Win32 window");
     }
 
+    if (hosted_) {
+        const UINT dpi = GetDpiForWindow(window_);
+        if (dpi > 0) {
+            RECT client{0, 0, MulDiv(std::max(options.width, minimumWidth_), dpi, 96),
+                MulDiv(std::max(options.height, minimumHeight_), dpi, 96)};
+            if (AdjustWindowRectExForDpi(&client, style, FALSE, 0, dpi)) {
+                SetWindowPos(window_, nullptr, 0, 0, client.right - client.left,
+                    client.bottom - client.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+        }
+    }
     updateClientSize();
     updateDpiScale();
 }
@@ -243,19 +297,23 @@ WindowsWindow::~WindowsWindow() {
 }
 
 void WindowsWindow::show() {
+    const HostedDpiScope dpiScope(hosted_);
     ShowWindow(window_, SW_SHOW);
     UpdateWindow(window_);
 }
 
 bool WindowsWindow::pollEvent(PlatformEvent& event) {
+    const HostedDpiScope dpiScope(hosted_);
     MSG message{};
     while (events_.empty() &&
-           PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE) != FALSE) {
+           PeekMessageW(&message, hosted_ ? window_ : nullptr, 0, 0, PM_REMOVE) != FALSE) {
         if (message.message == WM_QUIT) {
+            if (hosted_) PostQuitMessage(static_cast<int>(message.wParam));
             if (!closeRequested_) {
                 closeRequested_ = true;
                 pushEvent({PlatformEventType::CloseRequested});
             }
+            if (hosted_) break;
             continue;
         }
         TranslateMessage(&message);
@@ -424,6 +482,10 @@ LRESULT WindowsWindow::handleMessage(
         RECT minimum{0, 0, std::max(1, minimumWidth_),
             std::max(1, minimumHeight_)};
         const UINT dpi = GetDpiForWindow(window_);
+        if (hosted_ && dpi > 0) {
+            minimum.right = MulDiv(minimum.right, dpi, 96);
+            minimum.bottom = MulDiv(minimum.bottom, dpi, 96);
+        }
         if (AdjustWindowRectExForDpi(&minimum, windowStyle_, FALSE, 0,
                 dpi > 0 ? dpi : 96) == FALSE)
             return DefWindowProcW(window_, message, wParam, lParam);
@@ -441,11 +503,16 @@ LRESULT WindowsWindow::handleMessage(
             closeRequested_ = true;
             pushEvent({PlatformEventType::CloseRequested});
         }
-        DestroyWindow(window_);
+        if (!hosted_) DestroyWindow(window_);
         return 0;
 
     case WM_DESTROY:
-        PostQuitMessage(0);
+        if (!hosted_) {
+            PostQuitMessage(0);
+        } else if (!closeRequested_) {
+            closeRequested_ = true;
+            pushEvent({PlatformEventType::CloseRequested});
+        }
         return 0;
 
     case WM_SIZE:
@@ -729,20 +796,27 @@ void WindowsWindow::updateDpiScale() {
 
 class WindowsPlatformBackend final : public PlatformBackend {
 public:
-    WindowsPlatformBackend() {
-        enablePerMonitorDpiAwareness();
+    explicit WindowsPlatformBackend(bool hosted) : hosted_(hosted) {
+        if (!hosted_) enablePerMonitorDpiAwareness();
     }
 
     std::unique_ptr<PlatformWindow> createWindow(
         const WindowOptions& options) override {
-        return std::make_unique<WindowsWindow>(options);
+        return std::make_unique<WindowsWindow>(options, hosted_);
     }
+
+private:
+    const bool hosted_;
 };
 
 } // namespace
 
 std::unique_ptr<PlatformBackend> createPlatformBackend() {
-    return std::make_unique<WindowsPlatformBackend>();
+    return std::make_unique<WindowsPlatformBackend>(false);
+}
+
+std::unique_ptr<PlatformBackend> createHostedWindowsPlatformBackend() {
+    return std::make_unique<WindowsPlatformBackend>(true);
 }
 
 } // namespace lotui

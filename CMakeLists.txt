@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(LOTUI_BUILD_EXAMPLES "Build LotUI examples" ON)
+option(LOTUI_BUILD_LANGUAGE_BINDINGS "Build the Windows DLL for C# and Python" OFF)
 option(LOTUI_BUILD_VULKAN_RENDERER "Build the Vulkan renderer" ON)
 option(LOTUI_STAGE_3DENGINE_SDK
     "Install the embedded LotUI SDK into the sibling 3dEngine checkout on build" OFF)
@@ -850,6 +851,10 @@ if(BUILD_TESTING)
                 -Wall -Wextra -Wpedantic)
         endif()
     endif()
+endif()
+
+if(LOTUI_BUILD_LANGUAGE_BINDINGS)
+    add_subdirectory(bindings)
 endif()
 
 if(LOTUI_BUILD_EXAMPLES)

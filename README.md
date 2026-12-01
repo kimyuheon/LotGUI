@@ -221,3 +221,7 @@ existing embedded `SDK` install remains available.
 See [`docs/sdk-distribution.md`](docs/sdk-distribution.md) for per-platform export
 and the source/public-header boundary. Public C++ types retain their existing
 `Widget` inheritance and `onPaint` extension points.
+
+The optional Windows x64 LanguageBindings component provides a shared C ABI
+for C# and Python. See the [build guide](docs/language-bindings.md) and
+[native window examples](examples/language_bindings/README.md).

@@ -4,3 +4,5 @@
 /out/
 
 __pycache__/
+/examples/language_bindings/csharp/bin/
+/examples/language_bindings/csharp/obj/
