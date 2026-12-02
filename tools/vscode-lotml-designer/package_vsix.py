@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package the dependency-free LotUI Designer as a VSIX."""
+"""Package the dependency-free LotGUI Designer as a VSIX."""
 
 import argparse
 import json

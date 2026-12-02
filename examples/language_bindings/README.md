@@ -1,4 +1,4 @@
-# C# / Python · LotUI C ABI 1
+# C# / Python · LotGUI C ABI 1
 
 두 예제는 같은 `lotui_c.dll`을 사용합니다. 각 언어에서 위젯을 배치하고
 한글 **대화상자 열기** 버튼을 처리합니다. **확인**, **취소** 또는 Esc로

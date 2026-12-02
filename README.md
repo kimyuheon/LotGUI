@@ -1,8 +1,8 @@
-# LotUI
+# LotGUI
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-LotUI is a retained-mode, cross-platform C++ GUI framework. Native platform
+LotGUI is a retained-mode, cross-platform C++ GUI framework. Native platform
 backends own windows and events while widgets emit backend-neutral
 `PaintCommand` values. Vulkan is the first renderer.
 
@@ -16,17 +16,17 @@ cmake --build build --config Debug
 The reusable targets are `LotUI::Core`, `LotUI::Text`, `LotUI::TextFreeType`,
 `LotUI::Widgets`, `LotUI::Declarative`, `LotUI::Platform`, `LotUI::Renderer`,
 and `LotUI::Vulkan`.
-Applications can initially consume LotUI with `add_subdirectory()` and link
+Applications can initially consume LotGUI with `add_subdirectory()` and link
 only the targets they use. `platform_probe` demonstrates the full native-window
 to widget-tree to Vulkan path.
 
-Use the [LotUI Designer for VS Code](tools/vscode-lotml-designer/README.md)
+Use the [LotGUI Designer for VS Code](tools/vscode-lotml-designer/README.md)
 to edit `.lotml` layouts and preview them with the native Vulkan renderer.
 
 The desktop ImGui layer in the sibling 3dEngine project is the reference
 application for higher-level widget coverage. The audited replacement checklist
 is maintained in
-[`docs/3dengine-imgui-parity.md`](docs/3dengine-imgui-parity.md); LotUI remains
+[`docs/3dengine-imgui-parity.md`](docs/3dengine-imgui-parity.md); LotGUI remains
 buildable and usable without the engine.
 
 FreeType 2.14.3 and HarfBuzz 14.2.1 are pinned for reproducible source builds.
@@ -81,7 +81,7 @@ preview extensions. See
 [`examples/settings.lotml`](examples/settings.lotml).
 
 The ribbon foundation provides retained `RibbonTab` selection and reusable
-`RibbonGroup` containers. Groups accept ordinary LotUI widgets, so buttons,
+`RibbonGroup` containers. Groups accept ordinary LotGUI widgets, so buttons,
 checkboxes, text fields, and future controls share the same input and focus
 behavior inside and outside a ribbon. See [`docs/ribbon.md`](docs/ribbon.md)
 and [`examples/ribbon.lotml`](examples/ribbon.lotml).
@@ -105,8 +105,8 @@ updated when its expanded state changes; `platform_probe` demonstrates this.
 `ribbon_demo` is a separate, engine-free executable with a compact ribbon,
 dialog, and a dynamically loaded example plugin containing a button, checkbox,
 slider, and optional UTF-8 text field. The plugin uses versioned C descriptors;
-the host creates ordinary LotUI widgets from them. This example ABI is not yet
-the public LotUI plugin SDK.
+the host creates ordinary LotGUI widgets from them. This example ABI is not yet
+the public LotGUI plugin SDK.
 The [plugin ribbon capture](docs/images/ribbon-demo-plugin.png) shows the
 host-owned text field beside the existing controls.
 See [`examples/ribbon_demo/README.md`](examples/ribbon_demo/README.md) for
@@ -117,7 +117,7 @@ the ribbon demo workspace while keeping its command widgets active.
 `cad_inspector_demo` combines the tree, text field, checkbox, numeric inputs,
 and color editor into a CAD object inspector. It follows the 3dEngine scene
 tree and properties workflow while keeping engine APIs in an adapter outside
-LotUI. See [the example and capture](examples/cad_inspector_demo/README.md).
+LotGUI. See [the example and capture](examples/cad_inspector_demo/README.md).
 
 `CodeEditor` adds a multiline source editor with line numbers, syntax colors,
 UTF-8 and IME input, indentation, find-next, selection, clipboard, and
@@ -178,7 +178,7 @@ auto text = std::make_shared<lotui::FreetypeTextEngine>(
     renderer,
     std::vector<lotui::FontSource>{
         {"Noto Sans KR", resourceRoot / "fonts/NotoSansKR-Regular.ttf"}});
-auto label = std::make_unique<lotui::Label>(text, "LotUI 한글");
+auto label = std::make_unique<lotui::Label>(text, "LotGUI 한글");
 ```
 
 Render backends expose the RAII `TextureStore` API. The Vulkan backend supports

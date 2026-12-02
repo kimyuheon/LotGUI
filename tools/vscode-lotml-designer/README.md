@@ -1,7 +1,7 @@
-# LotUI Designer for VS Code
+# LotGUI Designer for VS Code
 
-Open a `.lotml` layout from Explorer with **LotUI: Open Designer**, or use
-**LotUI: New LotML Layout** in the Command Palette. Try `examples/settings.lotml`
+Open a `.lotml` layout from Explorer with **LotGUI: Open Designer**, or use
+**LotGUI: New LotML Layout** in the Command Palette. Try `examples/settings.lotml`
 for form controls and `examples/ribbon.lotml` for a ribbon.
 
 - Click a widget in the outline or on the canvas to edit its properties.
@@ -14,7 +14,7 @@ for form controls and `examples/ribbon.lotml` for a ribbon.
 - Open **LotML 소스** to edit the markup. The canvas refreshes when the source changes.
 
 The design canvas uses a layout approximation. **Vulkan 미리보기** opens the
-current in-memory document, including unsaved changes, in the actual LotUI
+current in-memory document, including unsaved changes, in the actual LotGUI
 renderer at the selected window size. Double-clicking a widget in this window
 closes the preview and opens the same event code in VS Code.
 
@@ -60,7 +60,7 @@ Python 3 and VS Code with the `code` command are required.
 
 ```sh
 python tools/vscode-lotml-designer/package_vsix.py out
-code --install-extension out/lotml-designer-0.2.0.vsix
+code --install-extension out/lotml-designer-0.2.1.vsix
 ```
 
 The VSIX can also be installed from the Extensions view using **Install from VSIX…**.

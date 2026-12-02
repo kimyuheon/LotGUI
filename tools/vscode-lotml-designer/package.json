@@ -1,8 +1,8 @@
 {
   "name": "lotml-designer",
-  "displayName": "LotUI Designer",
-  "description": "Visual editor and Vulkan preview for LotUI LotML layouts",
-  "version": "0.2.0",
+  "displayName": "LotGUI Designer",
+  "description": "Visual editor and Vulkan preview for LotGUI LotML layouts",
+  "version": "0.2.1",
   "publisher": "lotgui",
   "license": "MIT",
   "engines": { "vscode": "^1.85.0" },
@@ -25,14 +25,14 @@
     "customEditors": [
       {
         "viewType": "lotgui.lotmlDesigner",
-        "displayName": "LotUI Designer",
+        "displayName": "LotGUI Designer",
         "selector": [{ "filenamePattern": "*.lotml" }],
         "priority": "option"
       }
     ],
     "commands": [
-      { "command": "lotgui.openDesigner", "title": "LotUI: Open Designer" },
-      { "command": "lotgui.newLayout", "title": "LotUI: New LotML Layout" }
+      { "command": "lotgui.openDesigner", "title": "LotGUI: Open Designer" },
+      { "command": "lotgui.newLayout", "title": "LotGUI: New LotML Layout" }
     ],
     "menus": {
       "explorer/context": [
@@ -40,7 +40,7 @@
       ]
     },
     "configuration": {
-      "title": "LotUI Designer",
+      "title": "LotGUI Designer",
       "properties": {
         "lotgui.previewExecutable": {
           "type": "string",

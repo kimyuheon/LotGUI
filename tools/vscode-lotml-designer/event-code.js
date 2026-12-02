@@ -1,7 +1,7 @@
 const { createHash } = require('node:crypto');
 
-const handlersEnd = '// LotUI handler insertion point';
-const bindingsEnd = '    // LotUI binding insertion point';
+const handlersEnd = '// LotGUI handler insertion point';
+const bindingsEnd = '    // LotGUI binding insertion point';
 
 function identifier(value) {
   return value.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'layout';
@@ -36,10 +36,10 @@ function plan(source, event) {
   const declaration = 'inline void ' + symbol + '() {';
   const oldHandler = source.search(new RegExp('\\binline\\s+void\\s+' + symbol + '\\s*\\('));
   if (oldHandler >= 0) return { handler: oldHandler, edits: [] };
-  const handlers = source.indexOf(handlersEnd);
-  const bindings = source.indexOf(bindingsEnd);
+  const handlers = source.search(/\/\/ Lot(?:GUI|UI) handler insertion point/);
+  const bindings = source.search(/    \/\/ Lot(?:GUI|UI) binding insertion point/);
   if (handlers < 0 || bindings < handlers)
-    throw new Error('이벤트 헤더의 LotUI 삽입 표시가 변경되었습니다.');
+    throw new Error('이벤트 헤더의 생성 코드 삽입 표시가 변경되었습니다.');
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
   return {
     handler: handlers,

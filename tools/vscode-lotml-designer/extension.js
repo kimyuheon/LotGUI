@@ -19,8 +19,8 @@ function html(webview, extensionUri) {
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; ' +
       'style-src ' + webview.cspSource + ' \'unsafe-inline\'; script-src \'nonce-' + nonce + '\'">',
     '<link rel="stylesheet" href="' + resource('media', 'designer.css') + '">',
-    '<title>LotUI Designer</title></head><body>',
-    '<header><strong>LotUI Designer</strong><span id="file"></span>',
+    '<title>LotGUI Designer</title></head><body>',
+    '<header><strong>LotGUI Designer</strong><span id="file"></span>',
     '<button id="native">Vulkan 미리보기</button><button id="source">LotML 소스</button></header>',
     '<main><aside class="left"><section><h2>위젯</h2><div id="palette"></div>',
     '<p class="hint">컨테이너를 선택한 뒤 클릭하거나 캔버스로 끌어 놓으세요.</p></section>',
@@ -205,7 +205,7 @@ async function openEventCode(document, widgetPath, requested, version) {
 }
 
 function activate(context) {
-  const statusOutput = vscode.window.createOutputChannel('LotUI Designer');
+  const statusOutput = vscode.window.createOutputChannel('LotGUI Designer');
   context.subscriptions.push(statusOutput);
   context.subscriptions.push(vscode.window.registerCustomEditorProvider(viewType, {
     resolveCustomTextEditor(document, panel) {
@@ -326,7 +326,7 @@ function activate(context) {
                     vscode.window.showWarningMessage(error.message);
                   }
                 } else if (code) {
-                  feedback('Vulkan 미리보기 오류. LotUI Designer 출력에서 자세한 내용을 확인하세요.');
+                  feedback('Vulkan 미리보기 오류. LotGUI Designer 출력에서 자세한 내용을 확인하세요.');
                   statusOutput.show(true);
                 }
               });

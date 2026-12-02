@@ -1,4 +1,4 @@
-"""Open a native LotUI window and handle its events from Python."""
+"""Open a native LotGUI window and handle its events from Python."""
 
 import ctypes as c
 from pathlib import Path
@@ -50,12 +50,12 @@ def bind(path):
 def run(package):
     api = bind(package / "bin" / "lotui_c.dll")
     if api.lotui_abi_version() != 1:
-        raise RuntimeError("This example requires LotUI C ABI 1.")
+        raise RuntimeError("This example requires LotGUI C ABI 1.")
 
     def check(status):
         if status != 0:
             detail = api.lotui_last_error().decode("utf-8", errors="replace")
-            raise RuntimeError(f"LotUI ({status}): {detail}")
+            raise RuntimeError(f"LotGUI ({status}): {detail}")
 
     def utf8(text):
         return text.encode("utf-8")
@@ -63,10 +63,10 @@ def run(package):
     font = package / "resources" / "fonts" / "NotoSansKR-Regular.ttf"
     window = c.c_void_p()
     check(api.lotui_window_create(
-        utf8("LotUI Python — 언어 바인딩"), 680, 440,
+        utf8("LotGUI Python — 언어 바인딩"), 680, 440,
         utf8(str(font)), c.byref(window)))
     try:
-        check(api.lotui_label_add(window, 0, RESULT_LABEL, utf8("Python에서 LotUI를 호출합니다.")))
+        check(api.lotui_label_add(window, 0, RESULT_LABEL, utf8("Python에서 LotGUI를 호출합니다.")))
         check(api.lotui_layout_add(window, 0, ACTIONS, ROW))
         check(api.lotui_button_add(window, ACTIONS, OPEN_BUTTON, utf8("대화상자 열기")))
         check(api.lotui_button_add(window, ACTIONS, EXIT_BUTTON, utf8("종료")))
