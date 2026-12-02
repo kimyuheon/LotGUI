@@ -2,7 +2,7 @@
   "name": "lotml-designer",
   "displayName": "LotGUI Designer",
   "description": "Visual editor and Vulkan preview for LotGUI LotML layouts",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "publisher": "lotgui",
   "license": "MIT",
   "engines": { "vscode": "^1.85.0" },
@@ -42,6 +42,13 @@
     "configuration": {
       "title": "LotGUI Designer",
       "properties": {
+        "lotgui.eventLanguage": {
+          "type": "string",
+          "enum": ["cpp", "csharp", "python"],
+          "default": "cpp",
+          "scope": "resource",
+          "description": "Default event code language for new LotML editor sessions."
+        },
         "lotgui.previewExecutable": {
           "type": "string",
           "default": "",

@@ -1,0 +1,7 @@
+<Column padding="24,20" spacing="12" background="#020203">
+  <Label text="Python 이벤트 예제" fontSize="22" color="#D0D8E5" />
+  <Label id="result" text="버튼을 눌러 작성한 Python 코드를 실행하세요." fontSize="16" color="#8996AB" />
+  <Button id="dialogButton" text="대화상자 열기" width="148" height="40" fontSize="15"
+          normal="#090A0B" hovered="#101113" pressed="#050607" focusRing="#457AC8"
+          onClick="dialogButton_onClick" />
+</Column>

@@ -41,7 +41,8 @@ enum {
 enum {
     LOTUI_EVENT_BUTTON_CLICKED = 1,
     LOTUI_EVENT_DIALOG_CLOSED = 2,
-    LOTUI_EVENT_WINDOW_CLOSED = 3
+    LOTUI_EVENT_WINDOW_CLOSED = 3,
+    LOTUI_EVENT_LOTML = 4
 };
 
 enum {
@@ -95,6 +96,17 @@ LOTUI_C_API LotUIStatus LOTUI_C_CALL lotui_dialog_show(
     LotUIWindow* window, uint32_t id, const char* title, const char* message,
     const char* accept_text, const char* cancel_text);
 LOTUI_C_API LotUIStatus LOTUI_C_CALL lotui_dialog_close(LotUIWindow* window);
+
+/* Register named LotML events, then load one layout before showing an empty
+   window. Events are queued as LOTUI_EVENT_LOTML with the supplied ID. A
+   failed load leaves the window empty and can be retried. */
+LOTUI_C_API LotUIStatus LOTUI_C_CALL lotui_lotml_bind_event(
+    LotUIWindow* window, const char* name, uint32_t event_id);
+LOTUI_C_API LotUIStatus LOTUI_C_CALL lotui_lotml_load(
+    LotUIWindow* window, const char* absolute_path);
+/* Update a Label or text Button identified by its LotML id. */
+LOTUI_C_API LotUIStatus LOTUI_C_CALL lotui_lotml_set_text(
+    LotUIWindow* window, const char* widget_id, const char* text);
 
 #ifdef __cplusplus
 }

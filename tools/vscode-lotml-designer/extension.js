@@ -9,6 +9,7 @@ const schema = require('./schema.json');
 const eventCode = require('./event-code');
 
 const viewType = 'lotgui.lotmlDesigner';
+const eventLanguages = new Set(['cpp', 'csharp', 'python']);
 
 function html(webview, extensionUri) {
   const resource = (...parts) => webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, ...parts));
@@ -21,6 +22,9 @@ function html(webview, extensionUri) {
     '<link rel="stylesheet" href="' + resource('media', 'designer.css') + '">',
     '<title>LotGUI Designer</title></head><body>',
     '<header><strong>LotGUI Designer</strong><span id="file"></span>',
+    '<select id="event-language" aria-label="이벤트 코드 언어" title="이벤트 코드 언어">',
+    '<option value="cpp">C++</option><option value="csharp">C#</option>',
+    '<option value="python">Python</option></select>',
     '<button id="native">Vulkan 미리보기</button><button id="source">LotML 소스</button></header>',
     '<main><aside class="left"><section><h2>위젯</h2><div id="palette"></div>',
     '<p class="hint">컨테이너를 선택한 뒤 클릭하거나 캔버스로 끌어 놓으세요.</p></section>',
@@ -141,7 +145,7 @@ async function existingHandler(document, companionUri, event) {
   }
 }
 
-async function openEventCode(document, widgetPath, requested, version) {
+async function openEventCode(document, widgetPath, requested, version, language) {
   if (document.version !== version) throw new Error('화면이 변경되었습니다. 위젯을 다시 선택하세요.');
   const source = document.getText();
   const root = model.parse(source);
@@ -155,7 +159,11 @@ async function openEventCode(document, widgetPath, requested, version) {
   }
   const boundName = node.attrs[event];
   const name = boundName || eventCode.unusedEventName(root, node, event, propertiesFor);
-  const companionUri = document.uri.with({ path: document.uri.path + '.events.h' });
+  const layoutName = path.posix.basename(document.uri.path).replace(/\.lotml$/i, '');
+  const companionUri = document.uri.with({
+    path: language === 'cpp' ? document.uri.path + '.events.h' : path.posix.join(
+      path.posix.dirname(document.uri.path), eventCode.companionName(layoutName, language))
+  });
   let companion;
   try {
     companion = await vscode.workspace.openTextDocument(companionUri);
@@ -168,11 +176,10 @@ async function openEventCode(document, widgetPath, requested, version) {
       if (statError.code !== 'FileNotFound') throw statError;
     }
   }
-  const headerName = path.basename(document.uri.path, '.lotml');
   const companionVersion = companion?.version;
-  const header = companion ? companion.getText() : eventCode.header(headerName);
-  const plan = eventCode.plan(header, name);
-  if (boundName && plan.edits.length) {
+  const header = companion ? companion.getText() : eventCode.header(layoutName, language);
+  const plan = eventCode.plan(header, name, language);
+  if (language === 'cpp' && boundName && plan.edits.length) {
     const existing = await existingHandler(document, companionUri, name);
     if (existing) {
       await revealOffset(existing.document, existing.offset);
@@ -215,9 +222,14 @@ function activate(context) {
       let editing = false;
       let preview;
       let disposed = false;
+      const languageKey = 'event-language:' + document.uri.toString();
+      const configuredLanguage = vscode.workspace.getConfiguration('lotgui', document.uri)
+        .get('eventLanguage', 'cpp');
+      let language = context.workspaceState.get(languageKey, configuredLanguage);
+      if (!eventLanguages.has(language)) language = 'cpp';
       const send = () => panel.webview.postMessage({
         kind: 'document', xml: document.getText(), version: document.version,
-        file: path.basename(document.fileName), schema, selection: selected
+        file: path.basename(document.fileName), schema, selection: selected, language
       });
       const watcher = vscode.workspace.onDidChangeTextDocument(event => {
         if (event.contentChanges.length && !editing &&
@@ -228,13 +240,17 @@ function activate(context) {
         try {
           if (message.kind === 'ready') {
             await send();
+          } else if (message.kind === 'eventLanguage' && eventLanguages.has(message.language)) {
+            await context.workspaceState.update(languageKey, message.language);
+            language = message.language;
+            await send();
           } else if (message.kind === 'source') {
             await vscode.window.showTextDocument(document, vscode.ViewColumn.Beside);
           } else if (message.kind === 'openEvent') {
             if (editing) throw new Error('편집을 적용하고 있습니다. 잠시 후 다시 선택하세요.');
             editing = true;
             try {
-              const changed = await openEventCode(document, message.path, message.event, message.version);
+              const changed = await openEventCode(document, message.path, message.event, message.version, language);
               if (changed) await send();
             } finally {
               editing = false;
@@ -317,7 +333,7 @@ function activate(context) {
                     if (editing) throw new Error('편집을 적용하고 있습니다. 디자이너에서 다시 선택하세요.');
                     editing = true;
                     try {
-                      const changed = await openEventCode(document, target, undefined, snapshotVersion);
+                      const changed = await openEventCode(document, target, undefined, snapshotVersion, language);
                       if (changed) await send();
                     } finally {
                       editing = false;

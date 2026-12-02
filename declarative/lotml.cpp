@@ -923,10 +923,16 @@ const WidgetRegistry& LotmlLoader::registry() const noexcept {
 LoadedUi LotmlLoader::loadString(
     std::string_view xml,
     LoadOptions options) const {
+    return loadString(xml, std::move(options), {});
+}
+
+LoadedUi LotmlLoader::loadString(
+    std::string_view xml, LoadOptions options, const RootWrapper& wrapRoot) const {
     LotmlElement rootElement = parseDocument(xml);
     BuildContext::State state{&registry_, std::move(options), {}};
     BuildContext context(state);
     std::unique_ptr<Widget> root = context.buildChild(rootElement);
+    if (wrapRoot) root = wrapRoot(std::move(root));
     return LoadedUi(
         std::make_unique<WidgetTree>(std::move(root)),
         std::move(state.widgetsById));
@@ -935,6 +941,13 @@ LoadedUi LotmlLoader::loadString(
 LoadedUi LotmlLoader::loadFile(
     const std::filesystem::path& file,
     LoadOptions options) const {
+    return loadFile(file, std::move(options), {});
+}
+
+LoadedUi LotmlLoader::loadFile(
+    const std::filesystem::path& file,
+    LoadOptions options,
+    const RootWrapper& wrapRoot) const {
     std::ifstream stream(file, std::ios::binary);
     if (!stream) {
         throw LotmlError("failed to open LotML file: " + file.u8string());
@@ -944,7 +957,7 @@ LoadedUi LotmlLoader::loadFile(
     if (!stream.good() && !stream.eof()) {
         throw LotmlError("failed to read LotML file: " + file.u8string());
     }
-    return loadString(contents.str(), std::move(options));
+    return loadString(contents.str(), std::move(options), wrapRoot);
 }
 
 WidgetRegistry createDefaultWidgetRegistry() {

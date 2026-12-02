@@ -25,6 +25,22 @@ py examples/language_bindings/python/demo.py .
 From the sample checkout, pass the extracted package directory in place of
 `.`. Both examples resolve the DLL and font relative to that directory.
 
+## Design and run a LotML button
+
+1. Install LotGUI Designer 0.3.0 or later and extract the Windows x64
+   LanguageBindings package from preview.3 or later.
+2. Open the language's `screen.lotml` in VS Code with **LotGUI: Open Designer**,
+   select **C#** or **Python** in the designer toolbar, and double-click the
+   button. Edit the opened handler in `screen.lotml.events.cs` or
+   `screen_events.py`.
+3. Save both files and run the example in designer mode from the package root.
+   Click **대화상자 열기** to run the saved event code in the native app.
+
+```powershell
+dotnet run --project examples/language_bindings/csharp -- . designer
+py examples/language_bindings/python/demo.py . designer
+```
+
 ## API contract
 
 The public header is `include/lotui_c.h` in the package. Check
@@ -44,6 +60,10 @@ show, step, poll and destroy the window on the same thread.
   `LOTUI_EVENT_WINDOW_CLOSED`. Call `lotui_window_destroy()` once after
   the event, or in error cleanup. It also releases the Vulkan resources.
 
-This preview exposes the native window, row/column layouts, labels, buttons
-and one modal at a time. Standalone macOS/Linux packages, LotML loading and
-additional controls are subsequent API work.
+- To load a LotML layout, register named events with
+  `lotui_lotml_bind_event()`, then pass an absolute UTF-8 path to
+  `lotui_lotml_load()` before showing the window. Dispatch
+  `LOTUI_EVENT_LOTML` using the identifier returned in the event.
+  Call `lotui_lotml_set_text()` to update supported text widgets by ID.
+
+The C# and Python packages currently target Windows x64.

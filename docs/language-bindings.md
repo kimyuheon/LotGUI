@@ -11,6 +11,6 @@ cmake --install build-bindings --config Release --component LanguageBindings --p
 
 Set `LOTUI_VULKAN_SDK_ROOT` and `LOTUI_EXAMPLE_FONT_FILE` if the
 sibling Vulkan SDK and Noto Sans KR font are at different locations.
-The package includes the DLL, C header, font, licenses and both example
-sources. See the [sample instructions](../examples/language_bindings/README.md)
+The package includes the DLL with LotML support, C header, font, licenses and
+both example sources and layouts. See the [sample instructions](../examples/language_bindings/README.md)
 for runtime requirements and the API contract.

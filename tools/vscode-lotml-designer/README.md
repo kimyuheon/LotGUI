@@ -9,8 +9,9 @@ for form controls and `examples/ribbon.lotml` for a ribbon.
   palette onto a container. The outline and canvas both follow the LotML source.
 - Use the property panel to reorder siblings or remove the selected widget.
   Save and undo with the usual VS Code shortcuts.
-- Double-click a widget to open its C++ event code. In the property panel, use
-  **코드** beside a specific event to open that handler.
+- Choose **C++**, **C#**, or **Python** in the designer toolbar. Double-click a
+  widget to open its default event handler, or select **코드** beside an event
+  in the property panel. The designer remembers the choice per layout.
 - Open **LotML 소스** to edit the markup. The canvas refreshes when the source changes.
 
 The design canvas uses a layout approximation. **Vulkan 미리보기** opens the
@@ -39,6 +40,20 @@ auto ui = loader.loadFile(layoutPath, std::move(options));
 The preview uses placeholder callbacks so application code runs when the
 layout is loaded by its C++ host.
 
+## Connect event code to C# or Python
+
+Open the corresponding `examples/language_bindings/<language>/screen.lotml`
+in the designer and select the event language before double-clicking the
+button. C# opens `screen.lotml.events.cs` and Python opens `screen_events.py`.
+The sample hosts register these handlers and load the same LotML file.
+Existing event names and handler bodies are retained when you reopen them.
+
+Edit the handler, save, and run the app in designer mode to exercise the code.
+Use `window.ShowDialog(title, message)` in C# or
+`window.show_dialog(title, message)` in Python. See the
+[Windows x64 binding samples](../../examples/language_bindings/README.md) for
+the package requirements and run commands.
+
 ## Run the dialog event example
 
 Open `examples/lotml_dialog_demo/dialog-event.lotml` in the designer and
@@ -60,7 +75,7 @@ Python 3 and VS Code with the `code` command are required.
 
 ```sh
 python tools/vscode-lotml-designer/package_vsix.py out
-code --install-extension out/lotml-designer-0.2.1.vsix
+code --install-extension out/lotml-designer-0.3.0.vsix
 ```
 
 The VSIX can also be installed from the Extensions view using **Install from VSIX…**.

@@ -1,6 +1,7 @@
 #include "bindings/lotui_c.h"
 
 #include "core/widget_tree.h"
+#include "declarative/lotml.h"
 #include "platform/windows/hosted_platform.h"
 #include "renderer/vulkan/vulkan_renderer.h"
 #include "text/freetype/freetype_text_engine.h"
@@ -14,6 +15,7 @@
 #include <cstdio>
 #include <deque>
 #include <filesystem>
+#include <optional>
 #include <stdexcept>
 #include <thread>
 #include <unordered_map>
@@ -78,13 +80,24 @@ LinearLayoutOptions layoutOptions(float spacing, float padding) {
     return options;
 }
 
-std::unique_ptr<DialogHost> createRoot() {
-    auto content = std::make_unique<Column>();
-    content->setOptions(layoutOptions(12.0F, 22.0F));
-    content->setDecoration(BoxDecoration{colorFromSrgb(0x181B20)});
+std::unique_ptr<Widget> dialogRoot(std::unique_ptr<Widget> content) {
     DialogHostStyle style;
     style.acceptOnUnhandledEnter = true;
     return std::make_unique<DialogHost>(std::move(content), style);
+}
+
+std::unique_ptr<Widget> createRoot() {
+    auto content = std::make_unique<Column>();
+    content->setOptions(layoutOptions(12.0F, 22.0F));
+    content->setDecoration(BoxDecoration{colorFromSrgb(0x181B20)});
+    return dialogRoot(std::move(content));
+}
+
+void setWidgetText(Widget* widget, const char* text) {
+    if (auto* button = dynamic_cast<Button*>(widget)) widget = button->content();
+    auto* label = dynamic_cast<Label*>(widget);
+    require(label != nullptr, LOTUI_INVALID_ARGUMENT, "Widget has no text");
+    label->setText(stringArgument(text));
 }
 
 uint32_t dialogResult(DialogResult result) noexcept {
@@ -107,7 +120,7 @@ struct LotUIWindow {
           renderer(*native),
           text(std::make_shared<FreetypeTextEngine>(renderer,
               std::vector<FontSource>{{"sans-serif", font}})),
-          tree(createRoot()), dialog(static_cast<DialogHost&>(tree.root())) {}
+          tree(createRoot()) {}
 
     WindowReservation reservation;
     const std::thread::id owner{std::this_thread::get_id()};
@@ -116,12 +129,33 @@ struct LotUIWindow {
     VulkanRenderer renderer;
     std::shared_ptr<FreetypeTextEngine> text;
     WidgetTree tree;
-    DialogHost& dialog;
+    std::optional<declarative::LoadedUi> loaded;
+    std::unordered_map<std::string, uint32_t> namedEvents;
     std::unordered_map<uint32_t, Widget*> widgets;
     std::deque<LotUIEvent> events;
     std::vector<PaintCommand> commands;
     bool shown{false};
     bool closed{false};
+
+    WidgetTree& activeTree() noexcept { return loaded ? loaded->tree() : tree; }
+
+    DialogHost& dialog() noexcept {
+        return static_cast<DialogHost&>(activeTree().root());
+    }
+
+    void loadLayout(const std::filesystem::path& path) {
+        require(!shown && widgets.empty() && !loaded, LOTUI_INVALID_STATE,
+            "Load LotML before showing an empty window");
+        require(path.is_absolute(), LOTUI_INVALID_ARGUMENT, "Expected an absolute LotML path");
+        declarative::LoadOptions options;
+        options.textEngine = text;
+        for (const auto& [name, id] : namedEvents) {
+            options.events.emplace(name, [this, id] {
+                events.push_back({LOTUI_EVENT_LOTML, id, 0});
+            });
+        }
+        loaded.emplace(declarative::LotmlLoader{}.loadFile(path, std::move(options), dialogRoot));
+    }
 
     std::unique_ptr<Label> makeLabel(const char* value, float fontSize = 16.0F) {
         TextStyle style;
@@ -134,9 +168,9 @@ struct LotUIWindow {
         caption->setHorizontalAlignment(HorizontalTextAlignment::Center);
         caption->setVerticalAlignment(VerticalTextAlignment::Center);
         ButtonStyle style;
-        style.normal = colorFromSrgb(0x31475F);
-        style.hovered = colorFromSrgb(0x3B5573);
-        style.pressed = colorFromSrgb(0x293749);
+        style.normal = colorFromSrgb(0x3D4045);
+        style.hovered = colorFromSrgb(0x4C5057);
+        style.pressed = colorFromSrgb(0x303238);
         style.focusRing = colorFromSrgb(0x8EB8E5);
         style.cornerRadius = 5.0F;
         style.contentPadding = EdgeInsets::symmetric(14.0F, 5.0F);
@@ -151,9 +185,10 @@ struct LotUIWindow {
     }
 
     void add(uint32_t parentId, uint32_t id, std::unique_ptr<Widget> child) {
+        require(!loaded, LOTUI_INVALID_STATE, "The window uses a LotML layout");
         require(id != 0, LOTUI_INVALID_ARGUMENT, "Widget ID must be nonzero");
         auto* parent = dynamic_cast<LinearLayout*>(
-            parentId == 0 ? dialog.content() : &widget(parentId));
+            parentId == 0 ? dialog().content() : &widget(parentId));
         require(parent != nullptr, LOTUI_INVALID_ARGUMENT,
             "Parent must be a row or column");
         const auto [position, inserted] = widgets.try_emplace(id, child.get());
@@ -173,6 +208,7 @@ struct LotUIWindow {
     }
 
     void dispatch(const PlatformEvent& event) {
+        auto& eventTree = activeTree();
         const Point position{event.x, event.y};
         WidgetPointerUpdate update;
         switch (event.type) {
@@ -184,38 +220,53 @@ struct LotUIWindow {
             layout();
             return;
         case PlatformEventType::KeyPressed:
-            tree.keyPressed(event.key, event.modifiers, event.repeat);
+            eventTree.keyPressed(event.key, event.modifiers, event.repeat);
             return;
         case PlatformEventType::KeyReleased:
-            tree.keyReleased(event.key, event.modifiers);
+            eventTree.keyReleased(event.key, event.modifiers);
+            return;
+        case PlatformEventType::TextInput:
+            eventTree.textInput({TextInputEventType::Commit, event.text,
+                event.selectionStart, event.selectionLength});
+            return;
+        case PlatformEventType::TextComposition:
+            eventTree.textInput({TextInputEventType::Composition, event.text,
+                event.selectionStart, event.selectionLength});
+            return;
+        case PlatformEventType::TextCompositionEnd:
+            eventTree.textInput({TextInputEventType::CompositionEnd});
+            return;
+        case PlatformEventType::MouseWheel:
+            eventTree.scroll(position, {event.scrollX, event.scrollY}, event.scrollMode);
             return;
         case PlatformEventType::MouseMoved:
-            update = tree.pointerMoved(position, event.modifiers);
+            update = eventTree.pointerMoved(position, event.modifiers);
             break;
         case PlatformEventType::MouseButtonPressed:
-            update = tree.pointerPressed(position, event.button, event.modifiers);
+            update = eventTree.pointerPressed(position, event.button, event.modifiers);
             break;
         case PlatformEventType::MouseButtonReleased:
-            update = tree.pointerReleased(position, event.button, event.modifiers);
+            update = eventTree.pointerReleased(position, event.button, event.modifiers);
             break;
         case PlatformEventType::FocusLost:
-            tree.cancelKeyboard();
+            eventTree.cancelKeyboard();
+            native->setTextInputState({});
             [[fallthrough]];
         case PlatformEventType::PointerCaptureLost:
-            update = tree.cancelPointer();
+            update = eventTree.cancelPointer();
             break;
         default:
             return;
         }
         if (update.captureStarted && !native->setPointerCapture(true))
-            tree.cancelPointer();
+            eventTree.cancelPointer();
         if (update.captureEnded) native->setPointerCapture(false);
     }
 
     void layout() {
         const auto metrics = native->metrics();
         const float scale = metrics.dpiScale > 0.0F ? metrics.dpiScale : 1.0F;
-        tree.layout({0.0F, 0.0F, static_cast<float>(metrics.framebufferWidth) / scale,
+        activeTree().layout({0.0F, 0.0F, static_cast<float>(metrics.framebufferWidth) / scale,
             static_cast<float>(metrics.framebufferHeight) / scale});
     }
 
@@ -231,8 +282,9 @@ struct LotUIWindow {
 
         const auto metrics = native->metrics();
         if (!closed && metrics.framebufferWidth > 0 && metrics.framebufferHeight > 0) {
+            if (metrics.focused) native->setTextInputState(activeTree().textInputState());
             commands.clear();
-            tree.paint(commands);
+            activeTree().paint(commands);
             renderer.drawFrame(commands);
         }
     }
@@ -240,7 +292,7 @@ struct LotUIWindow {
     void showDialog(uint32_t id, const char* title, const char* message,
         const char* acceptText, const char* cancelText) {
         require(id != 0, LOTUI_INVALID_ARGUMENT, "Dialog ID must be nonzero");
-        require(!dialog.hasModal(), LOTUI_INVALID_STATE, "A dialog is already open");
+        require(!dialog().hasModal(), LOTUI_INVALID_STATE, "A dialog is already open");
 
         auto content = std::make_unique<Column>();
         content->setOptions(layoutOptions(14.0F, 0.0F));
@@ -249,8 +301,8 @@ struct LotUIWindow {
         auto options = layoutOptions(8.0F, 0.0F);
         options.mainAxisAlignment = MainAxisAlignment::End;
         actions->setOptions(options);
-        actions->addChild(makeButton(acceptText, [this] { dialog.acceptModal(); }));
-        actions->addChild(makeButton(cancelText, [this] { dialog.cancelModal(); }));
+        actions->addChild(makeButton(acceptText, [this] { dialog().acceptModal(); }));
+        actions->addChild(makeButton(cancelText, [this] { dialog().cancelModal(); }));
         content->addChild(std::move(actions));
 
         DialogStyle style;
@@ -260,7 +312,7 @@ struct LotUIWindow {
         auto modal = std::make_unique<Dialog>(
             std::move(content), Size{420.0F, 210.0F}, style);
         modal->setTitle(makeLabel(title, 19.0F));
-        dialog.showModal(std::move(modal), [this, id](DialogResult result) {
+        dialog().showModal(std::move(modal), [this, id](DialogResult result) {
             events.push_back({LOTUI_EVENT_DIALOG_CLOSED, id, dialogResult(result)});
         });
     }
@@ -380,11 +432,7 @@ LotUIStatus LOTUI_C_CALL lotui_button_add(LotUIWindow* window, uint32_t parent,
 LotUIStatus LOTUI_C_CALL lotui_widget_set_text(
     LotUIWindow* window, uint32_t id, const char* text) {
     return editWindow(window, [&](LotUIWindow& current) {
-        auto* widget = &current.widget(id);
-        if (auto* button = dynamic_cast<Button*>(widget)) widget = button->content();
-        auto* label = dynamic_cast<Label*>(widget);
-        require(label != nullptr, LOTUI_INVALID_ARGUMENT, "Widget has no text");
-        label->setText(stringArgument(text));
+        setWidgetText(&current.widget(id), text);
     });
 }
 
@@ -405,5 +453,34 @@ LotUIStatus LOTUI_C_CALL lotui_dialog_show(LotUIWindow* window, uint32_t id,
 }
 
 LotUIStatus LOTUI_C_CALL lotui_dialog_close(LotUIWindow* window) {
-    return editWindow(window, [](LotUIWindow& current) { current.dialog.dismissModal(); });
+    return editWindow(window, [](LotUIWindow& current) { current.dialog().dismissModal(); });
+}
+
+LotUIStatus LOTUI_C_CALL lotui_lotml_bind_event(
+    LotUIWindow* window, const char* name, uint32_t id) {
+    return editWindow(window, [&](LotUIWindow& current) {
+        require(!current.shown && !current.loaded, LOTUI_INVALID_STATE,
+            "Register events before loading LotML");
+        const char* key = stringArgument(name);
+        require(*key != '\0' && id != 0, LOTUI_INVALID_ARGUMENT,
+            "Expected an event name and nonzero ID");
+        const auto inserted = current.namedEvents.try_emplace(key, id).second;
+        require(inserted, LOTUI_INVALID_ARGUMENT, "LotML event already registered");
+    });
+}
+
+LotUIStatus LOTUI_C_CALL lotui_lotml_load(LotUIWindow* window, const char* path) {
+    return editWindow(window, [&](LotUIWindow& current) {
+        current.loadLayout(std::filesystem::u8path(stringArgument(path)));
+    });
+}
+
+LotUIStatus LOTUI_C_CALL lotui_lotml_set_text(
+    LotUIWindow* window, const char* id, const char* text) {
+    return editWindow(window, [&](LotUIWindow& current) {
+        require(current.loaded.has_value(), LOTUI_INVALID_STATE, "Load a LotML layout first");
+        auto* widget = current.loaded->find(stringArgument(id));
+        require(widget != nullptr, LOTUI_INVALID_ARGUMENT, "Unknown LotML widget ID");
+        setWidgetText(widget, text);
+    });
 }

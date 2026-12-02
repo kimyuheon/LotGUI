@@ -118,6 +118,8 @@ private:
 
 class LotmlLoader {
 public:
+    using RootWrapper = std::function<std::unique_ptr<Widget>(std::unique_ptr<Widget>)>;
+
     LotmlLoader();
     explicit LotmlLoader(WidgetRegistry registry);
 
@@ -130,8 +132,14 @@ public:
     LoadedUi loadFile(
         const std::filesystem::path& file,
         LoadOptions options = {}) const;
+    LoadedUi loadFile(
+        const std::filesystem::path& file,
+        LoadOptions options,
+        const RootWrapper& wrapRoot) const;
 
 private:
+    LoadedUi loadString(
+        std::string_view xml, LoadOptions options, const RootWrapper& wrapRoot) const;
     WidgetRegistry registry_;
 };
 

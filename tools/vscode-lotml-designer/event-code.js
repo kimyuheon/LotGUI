@@ -21,7 +21,25 @@ function stringLiteral(text) {
   return '"' + escaped + '"';
 }
 
-function header(layoutName) {
+function companionName(layoutName, language) {
+  if (language === 'csharp') return layoutName + '.lotml.events.cs';
+  if (language === 'python') return identifier(layoutName) + '_events.py';
+  return layoutName + '.lotml.events.h';
+}
+
+function header(layoutName, language = 'cpp') {
+  if (language === 'csharp') return [
+    'using System;', 'using System.Collections.Generic;', '',
+    'internal static class LotmlEvents_' + identifier(layoutName), '{',
+    '    ' + handlersEnd, '',
+    '    internal static void Bind(Dictionary<string, Action<LotGuiWindow>> events)', '    {',
+    '    ' + bindingsEnd, '    }', '}', ''
+  ].join('\n');
+  if (language === 'python') return [
+    '# ' + handlersEnd.slice(3), '',
+    'def bind_events(events):',
+    '    # ' + bindingsEnd.trim().slice(3), '    pass', ''
+  ].join('\n');
   const scope = 'layout_' + identifier(layoutName);
   return [
     '#pragma once', '', '#include "declarative/lotml.h"', '',
@@ -31,8 +49,29 @@ function header(layoutName) {
   ].join('\n');
 }
 
-function plan(source, event) {
+function plan(source, event, language = 'cpp') {
   const symbol = eventSymbol(event);
+  if (language === 'csharp' || language === 'python') {
+    const csharp = language === 'csharp';
+    const indent = csharp ? '    ' : '';
+    const prefix = csharp ? 'private static void ' : 'def ';
+    const handler = source.search(new RegExp('^' + indent + prefix + symbol + '\\s*\\(', 'm'));
+    if (handler >= 0) return { handler, edits: [] };
+    const handlers = source.indexOf(csharp ? indent + handlersEnd : '# ' + handlersEnd.slice(3));
+    const bindings = source.indexOf(csharp ? indent + bindingsEnd : '    # ' + bindingsEnd.trim().slice(3));
+    if (handlers < 0 || bindings < handlers)
+      throw new Error('이벤트 헤더의 생성 코드 삽입 표시가 변경되었습니다.');
+    const eol = source.includes('\r\n') ? '\r\n' : '\n';
+    const declaration = csharp
+      ? [indent + prefix + symbol + '(LotGuiWindow window)', '    {', '        // TODO: Implement this event.', '    }', '', '']
+      : [prefix + symbol + '(window):', '    pass  # TODO: Implement this event.', '', '', ''];
+    const registration = indent + '    events[' + JSON.stringify(event) + '] = ' + symbol +
+      (csharp ? ';' : '') + eol;
+    return { handler: handlers, edits: [
+      { start: handlers, text: declaration.join(eol) },
+      { start: bindings, text: registration }
+    ] };
+  }
   const declaration = 'inline void ' + symbol + '() {';
   const oldHandler = source.search(new RegExp('\\binline\\s+void\\s+' + symbol + '\\s*\\('));
   if (oldHandler >= 0) return { handler: oldHandler, edits: [] };
@@ -71,4 +110,4 @@ function unusedEventName(root, node, event, propertiesFor) {
   return name;
 }
 
-module.exports = { header, plan, defaultEvent, unusedEventName };
+module.exports = { companionName, header, plan, defaultEvent, unusedEventName };

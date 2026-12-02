@@ -314,6 +314,9 @@
     kind: 'native', width: byId('width').valueAsNumber, height: byId('height').valueAsNumber
   }));
   for (const id of ['width', 'height']) byId(id).addEventListener('change', sizeCanvas);
+  byId('event-language').addEventListener('change', event => {
+    vscode.postMessage({ kind: 'eventLanguage', language: event.target.value });
+  });
   sizeCanvas();
   window.addEventListener('message', ({ data }) => {
     if (data.kind === 'feedback') { say(data.text); return; }
@@ -323,6 +326,7 @@
     version = data.version;
     selection = data.selection || [];
     byId('file').textContent = data.file;
+    byId('event-language').value = data.language;
     try {
       root = model.parse(data.xml);
       if (!model.at(root, selection)) selection = [];
