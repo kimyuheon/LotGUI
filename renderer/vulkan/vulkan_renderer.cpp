@@ -1075,6 +1075,15 @@ PaintBatchPlan VulkanRenderer::Impl::uploadInstances(
         instance.parameters[0] = command.cornerRadius * scale;
         instance.parameters[1] =
             command.texture == invalidTextureId ? 0.0F : 1.0F;
+        if (command.texture != invalidTextureId &&
+            swapchainFormat_ == VK_FORMAT_B8G8R8A8_SRGB) {
+            // Glyph coverage into an sRGB swapchain: see rectangle.frag.
+            const auto found = textures_.find(command.texture);
+            if (found != textures_.end() &&
+                found->second.format == TextureFormat::R8Unorm) {
+                instance.parameters[1] = 2.0F;
+            }
+        }
         instance.parameters[2] = 1.0F;
         if (command.primitive == PaintPrimitive::Line) {
             const float dx = command.lineEnd.x - command.lineStart.x;

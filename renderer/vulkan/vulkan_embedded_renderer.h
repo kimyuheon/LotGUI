@@ -24,6 +24,9 @@ struct VulkanEmbeddedFrame {
     std::uint32_t framebufferWidth{0};
     std::uint32_t framebufferHeight{0};
     float dpiScale{1.0F};
+    // True when the color attachment is an sRGB format. Glyph coverage is then
+    // reshaped so text keeps its gamma-space weight (see rectangle.frag).
+    bool srgbTarget{false};
 };
 
 // The caller owns every Vulkan handle and the active render pass. Destroy this

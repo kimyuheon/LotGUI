@@ -776,12 +776,20 @@ void VulkanEmbeddedRenderer::Impl::draw(
         const float top = pixel(command.bounds.y);
         const float right = pixel(command.bounds.x + command.bounds.width);
         const float bottom = pixel(command.bounds.y + command.bounds.height);
+        float textureMode = 0.0F;
+        if (command.texture != invalidTextureId) {
+            const auto found = textures_.find(command.texture);
+            textureMode = frame.srgbTarget && found != textures_.end() &&
+                    found->second.image.format == TextureFormat::R8Unorm
+                ? 2.0F
+                : 1.0F;
+        }
         instances[i] = {{
             left, top, right - left, bottom - top},
             {command.color.red, command.color.green,
              command.color.blue, command.color.alpha},
             {command.cornerRadius * scale,
-             command.texture == invalidTextureId ? 0.0F : 1.0F,
+             textureMode,
              1.0F, 0.0F},
             {command.textureCoordinates.x, command.textureCoordinates.y,
              command.textureCoordinates.width,

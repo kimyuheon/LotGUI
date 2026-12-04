@@ -25,7 +25,19 @@ void main() {
     vec4 textureColor = usesTexture > 0.5
         ? texture(sampledTexture, textureCoordinates)
         : vec4(1.0);
+    float textureAlpha = textureColor.a;
+    // usesTexture 2 = glyph coverage drawn into an sRGB target. Blending there
+    // happens in linear light, which makes light text on dark backgrounds look
+    // bold and blurry and dark text on light backgrounds look thin. Reshape the
+    // coverage so the result matches ordinary gamma-space text blending.
+    if (usesTexture > 1.5) {
+        float luminance = dot(fragmentColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+        float lightText = smoothstep(0.08, 0.30, luminance);
+        const float k = 1.75;
+        textureAlpha = mix(1.0 - pow(1.0 - textureAlpha, k),
+            pow(textureAlpha, k), lightText);
+    }
     outputColor = vec4(
         fragmentColor.rgb * textureColor.rgb,
-        fragmentColor.a * textureColor.a * coverage);
+        fragmentColor.a * textureAlpha * coverage);
 }
