@@ -65,6 +65,8 @@ private:
 
     void collectHitTestEntries(std::vector<HitTestEntry>& entries) const;
     void collectFocusTargets(std::vector<PointerTargetId>& targets) const;
+    virtual PointerTargetId activeFocusScopeTarget() const noexcept;
+    virtual bool hasExclusiveFocusScope() const noexcept;
     Widget* findByPointerTarget(PointerTargetId target) noexcept;
     void dispatchPreviewPointerEvent(
         PointerTargetId target,
@@ -103,7 +105,6 @@ protected:
     virtual bool acceptsTextInput() const noexcept;
     virtual Rect textInputRect() const;
     virtual bool onTextInputEvent(const TextInputEvent& event);
-    virtual PointerTargetId activeFocusScopeTarget() const noexcept;
 
 private:
     PointerTargetId pointerTargetId_{invalidPointerTarget};

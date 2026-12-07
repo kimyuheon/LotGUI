@@ -192,7 +192,10 @@ bool PopupHost::onPointerEvent(const WidgetPointerEvent& event) {
 }
 
 bool PopupHost::onPreviewKeyEvent(const WidgetKeyEvent& event) {
-    if (!popup_ || !options_.dismissOnEscape ||
+    if (!popup_) {
+        return content_->dispatchPreviewKeyEvent(event);
+    }
+    if (!options_.dismissOnEscape ||
         event.type != WidgetKeyEventType::Press ||
         event.key != KeyCode::Escape) {
         return false;
@@ -202,11 +205,15 @@ bool PopupHost::onPreviewKeyEvent(const WidgetKeyEvent& event) {
 }
 
 bool PopupHost::onUnhandledKeyEvent(const WidgetKeyEvent& event) {
-    return popup_ && popup_->dispatchUnhandledKeyEvent(event);
+    return (popup_ ? *popup_ : *content_).dispatchUnhandledKeyEvent(event);
 }
 
 PointerTargetId PopupHost::activeFocusScopeTarget() const noexcept {
-    return popup_ ? popup_->pointerTargetId() : content_->pointerTargetId();
+    return (popup_ ? *popup_ : *content_).activeFocusScopeTarget();
+}
+
+bool PopupHost::hasExclusiveFocusScope() const noexcept {
+    return popup_ || content_->hasExclusiveFocusScope();
 }
 
 bool PopupHost::closePopup(PopupId id, PopupCloseReason reason) {

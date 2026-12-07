@@ -44,5 +44,11 @@ composition events therefore follow the same native Windows, macOS, and Linux
 path already used by standalone `TextField`. The cell model changes only after
 the IME commits text and the editor itself is committed.
 
+A `PopupHost` wrapped in a `DialogHost` keeps the same behavior. The popup
+owns keyboard focus while open, and closing it restores the previous control,
+including a control in a modeless dialog. To focus a specific control in the
+active scope, call `tree.focusWidget(widget)` after layout. The returned
+`handled` flag reports whether that control received or already had focus.
+
 For `ListControl`, editable text cells request `BeginEdit` with Enter or a
 double-click. A single click selects the cell without entering edit mode.

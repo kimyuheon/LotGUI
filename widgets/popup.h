@@ -80,6 +80,7 @@ protected:
     bool onPreviewKeyEvent(const WidgetKeyEvent& event) override;
     bool onUnhandledKeyEvent(const WidgetKeyEvent& event) override;
     PointerTargetId activeFocusScopeTarget() const noexcept override;
+    bool hasExclusiveFocusScope() const noexcept override;
 
 private:
     bool closePopup(PopupId id, PopupCloseReason reason);

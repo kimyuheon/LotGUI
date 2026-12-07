@@ -77,6 +77,8 @@ public:
     WidgetKeyUpdate cancelKeyboard();
     WidgetTextInputUpdate textInput(const TextInputEvent& event);
     TextInputState textInputState() const;
+    // Request keyboard focus within the active focus scope after layout.
+    WidgetKeyUpdate focusWidget(const Widget& widget);
     WidgetKeyUpdate moveFocus(bool reverse = false);
     WidgetKeyUpdate clearFocus();
     Widget* focusedWidget() noexcept;

@@ -527,8 +527,10 @@ void DialogHost::collectChildFocusTargets(
         modal_->collectFocusTargets(targets);
     } else {
         content_->collectFocusTargets(targets);
-        for (const ModelessEntry& entry : modelessDialogs_) {
-            entry.dialog->collectFocusTargets(targets);
+        if (!content_->hasExclusiveFocusScope()) {
+            for (const ModelessEntry& entry : modelessDialogs_) {
+                entry.dialog->collectFocusTargets(targets);
+            }
         }
     }
 }
@@ -591,7 +593,10 @@ bool DialogHost::onPointerEvent(const WidgetPointerEvent&) {
 }
 
 bool DialogHost::onPreviewKeyEvent(const WidgetKeyEvent& event) {
-    if (!modal_ || !style_.cancelOnEscape ||
+    if (!modal_) {
+        return content_->dispatchPreviewKeyEvent(event);
+    }
+    if (!style_.cancelOnEscape ||
         event.type != WidgetKeyEventType::Press ||
         event.key != KeyCode::Escape) {
         return false;
@@ -601,7 +606,10 @@ bool DialogHost::onPreviewKeyEvent(const WidgetKeyEvent& event) {
 }
 
 bool DialogHost::onUnhandledKeyEvent(const WidgetKeyEvent& event) {
-    if (!modal_ || !style_.acceptOnUnhandledEnter ||
+    if (!modal_) {
+        return content_->dispatchUnhandledKeyEvent(event);
+    }
+    if (!style_.acceptOnUnhandledEnter ||
         event.type != WidgetKeyEventType::Press ||
         event.key != KeyCode::Enter || event.repeat ||
         event.modifiers.control || event.modifiers.alt ||
@@ -613,7 +621,11 @@ bool DialogHost::onUnhandledKeyEvent(const WidgetKeyEvent& event) {
 }
 
 PointerTargetId DialogHost::activeFocusScopeTarget() const noexcept {
-    return modal_ ? modal_->pointerTargetId() : content_->pointerTargetId();
+    return modal_ ? modal_->pointerTargetId() : content_->activeFocusScopeTarget();
+}
+
+bool DialogHost::hasExclusiveFocusScope() const noexcept {
+    return modal_ || content_->hasExclusiveFocusScope();
 }
 
 void DialogHost::arrangeModal() {

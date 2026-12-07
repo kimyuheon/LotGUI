@@ -272,6 +272,18 @@ TextInputState WidgetTree::textInputState() const {
     return {true, focused->requestedTextInputRect()};
 }
 
+WidgetKeyUpdate WidgetTree::focusWidget(const Widget& widget) {
+    const auto target = widget.pointerTargetId();
+    const auto previous = focusManager_.focusedTarget();
+    WidgetKeyUpdate update;
+    update.needsRepaint = syncFocusTargets();
+    const FocusChange change = focusManager_.focus(target);
+    update.handled = change.current == target;
+    update.focusChanged = previous != change.current;
+    update.needsRepaint = applyFocusChange(change) || update.needsRepaint;
+    return update;
+}
+
 WidgetKeyUpdate WidgetTree::moveFocus(bool reverse) {
     WidgetKeyUpdate update;
     update.needsRepaint = syncFocusTargets();

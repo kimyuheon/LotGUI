@@ -1,6 +1,8 @@
 #include "core/widget_tree.h"
 #include "widgets/box.h"
 #include "widgets/inline_text_editor.h"
+#include "widgets/button.h"
+#include "widgets/dialog.h"
 #include "widgets/list_control.h"
 #include "widgets/popup.h"
 
@@ -118,6 +120,51 @@ void commitsUtf8TextAndMatchesTheAnchor() {
     fixture.tree->keyPressed(lotui::KeyCode::Enter);
     require(committed == "이름한글" && !fixture.host->hasPopup(),
         "Enter must commit the final UTF-8 text and close the editor");
+}
+
+void routesKeyboardThroughNestedHosts() {
+    auto engine = std::make_shared<TestTextEngine>();
+    auto popupHost = std::make_unique<lotui::PopupHost>(std::make_unique<lotui::Box>());
+    auto* popup = popupHost.get();
+    auto dialogHost = std::make_unique<lotui::DialogHost>(std::move(popupHost));
+    auto modelessButton = std::make_unique<lotui::Button>();
+    auto* previous = modelessButton.get();
+    dialogHost->showModeless(
+        std::make_unique<lotui::Dialog>(std::move(modelessButton), lotui::Size{190.0F, 100.0F}),
+        {180.0F, 50.0F, 190.0F, 100.0F});
+    lotui::WidgetTree tree(std::move(dialogHost));
+    const lotui::Rect bounds{0.0F, 0.0F, 400.0F, 240.0F};
+    tree.layout(bounds);
+    require(tree.focusWidget(*previous).handled && previous->isFocused(),
+        "the host must be able to focus a modeless control without clicking");
+
+    std::optional<std::string> committed;
+    std::optional<lotui::PopupCloseReason> cancelled;
+    lotui::InlineTextEditHandlers handlers;
+    handlers.committed = [&](std::string value) { committed = std::move(value); };
+    handlers.cancelled = [&](lotui::PopupCloseReason reason) { cancelled = reason; };
+    const lotui::Rect anchor{16.0F, 55.0F, 150.0F, 28.0F};
+    lotui::InlineTextEditor::showAt(*popup, engine, anchor, "묶음", handlers);
+    tree.layout(bounds);
+    require(tree.textInputState().enabled && !previous->isFocused(),
+        "the nested rename popup must take IME focus from the modeless dialog");
+    require(!tree.focusWidget(*previous).handled && tree.textInputState().enabled,
+        "a background focus request must not override a popup");
+    tree.keyPressed(lotui::KeyCode::Tab);
+    require(tree.textInputState().enabled,
+        "Tab must keep focus inside the nested popup");
+    require(tree.keyPressed(lotui::KeyCode::Escape).handled &&
+            cancelled == lotui::PopupCloseReason::Escape &&
+            !committed && !popup->hasPopup() && previous->isFocused(),
+        "Escape must reach the popup, cancel, and restore previous focus");
+
+    lotui::InlineTextEditor::showAt(*popup, engine, anchor, "묶음", handlers);
+    tree.layout(bounds);
+    require(tree.textInput({lotui::TextInputEventType::Commit, " 이름"}).handled,
+        "the active nested editor must receive committed text without a click");
+    tree.keyPressed(lotui::KeyCode::Enter);
+    require(committed == "묶음 이름" && !popup->hasPopup() && previous->isFocused(),
+        "Enter must commit the rename and restore previous focus");
 }
 
 void validatesBeforeEnterCommit() {
@@ -260,6 +307,7 @@ void editsAListControlTextCell() {
 
 int main() {
     commitsUtf8TextAndMatchesTheAnchor();
+    routesKeyboardThroughNestedHosts();
     validatesBeforeEnterCommit();
     handlesEscapeAndFocusLoss();
     editsAListControlTextCell();

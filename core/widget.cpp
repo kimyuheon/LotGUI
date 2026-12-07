@@ -188,4 +188,8 @@ PointerTargetId Widget::activeFocusScopeTarget() const noexcept {
     return pointerTargetId_;
 }
 
+bool Widget::hasExclusiveFocusScope() const noexcept {
+    return false;
+}
+
 } // namespace lotui
