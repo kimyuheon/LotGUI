@@ -768,14 +768,7 @@ void VulkanEmbeddedRenderer::Impl::draw(
     for (std::size_t i = 0; i < plan.commandIndices.size(); ++i) {
         const auto& command = commands[plan.commandIndices[i]];
         const float scale = frame.dpiScale;
-        const auto pixel = [scale, &command](float value) {
-            return command.snapToPixel ? std::round(value * scale)
-                                       : value * scale;
-        };
-        const float left = pixel(command.bounds.x);
-        const float top = pixel(command.bounds.y);
-        const float right = pixel(command.bounds.x + command.bounds.width);
-        const float bottom = pixel(command.bounds.y + command.bounds.height);
+        const Rect pixels = paintBoundsInPixels(command.bounds, scale, command.snapToPixel);
         float textureMode = 0.0F;
         if (command.texture != invalidTextureId) {
             const auto found = textures_.find(command.texture);
@@ -785,7 +778,7 @@ void VulkanEmbeddedRenderer::Impl::draw(
                 : 1.0F;
         }
         instances[i] = {{
-            left, top, right - left, bottom - top},
+            pixels.x, pixels.y, pixels.width, pixels.height},
             {command.color.red, command.color.green,
              command.color.blue, command.color.alpha},
             {command.cornerRadius * scale,

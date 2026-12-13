@@ -27,6 +27,9 @@ struct PaintBatchPlan {
     std::vector<PaintBatch> batches;
 };
 
+// Snap bitmap glyph positions while preserving their rasterized pixel extents.
+Rect paintBoundsInPixels(Rect bounds, float dpiScale, bool snapToPixel) noexcept;
+
 PaintBatchPlan buildPaintBatchPlan(
     const std::vector<PaintCommand>& paintCommands,
     float dpiScale,

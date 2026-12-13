@@ -1056,18 +1056,11 @@ PaintBatchPlan VulkanRenderer::Impl::uploadInstances(
         const PaintCommand& command = paintCommands[commandIndex];
 
         RectangleInstance instance{};
-        const float left = command.bounds.x * scale;
-        const float top = command.bounds.y * scale;
-        const float right = (command.bounds.x + command.bounds.width) * scale;
-        const float bottom = (command.bounds.y + command.bounds.height) * scale;
-        const float x = command.snapToPixel ? std::round(left) : left;
-        const float y = command.snapToPixel ? std::round(top) : top;
-        instance.bounds[0] = x;
-        instance.bounds[1] = y;
-        instance.bounds[2] = std::max(0.0F,
-            (command.snapToPixel ? std::round(right) : right) - x);
-        instance.bounds[3] = std::max(0.0F,
-            (command.snapToPixel ? std::round(bottom) : bottom) - y);
+        const Rect pixels = paintBoundsInPixels(command.bounds, scale, command.snapToPixel);
+        instance.bounds[0] = pixels.x;
+        instance.bounds[1] = pixels.y;
+        instance.bounds[2] = pixels.width;
+        instance.bounds[3] = pixels.height;
         instance.color[0] = command.color.red;
         instance.color[1] = command.color.green;
         instance.color[2] = command.color.blue;

@@ -64,6 +64,16 @@ PixelScissor makeScissor(
 
 } // namespace
 
+Rect paintBoundsInPixels(Rect bounds, float dpiScale, bool snapToPixel) noexcept {
+    Rect pixels{bounds.x * dpiScale, bounds.y * dpiScale,
+        bounds.width * dpiScale, bounds.height * dpiScale};
+    if (snapToPixel) {
+        pixels = {std::round(pixels.x), std::round(pixels.y),
+            std::round(pixels.width), std::round(pixels.height)};
+    }
+    return pixels;
+}
+
 PaintBatchPlan buildPaintBatchPlan(
     const std::vector<PaintCommand>& paintCommands,
     float dpiScale,
