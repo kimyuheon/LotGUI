@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
+#include <locale>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
@@ -24,6 +25,33 @@ void sanitize(NumericInputStyle& style) noexcept {
     style.stepButtonWidth = dimension(style.stepButtonWidth);
     style.cornerRadius = dimension(style.cornerRadius);
     style.focusRingWidth = dimension(style.focusRingWidth);
+}
+
+bool isNumberCharacter(char c) noexcept {
+    return (c >= '0' && c <= '9') || c == '.' || c == ',' || c == '-' ||
+        c == '+' || c == 'e' || c == 'E';
+}
+
+// Whole-string parse in the classic locale ("," is accepted as a decimal
+// point). Returns false for empty, partial, or non-finite input.
+bool parseTypedNumber(std::string text, double& out) {
+    std::replace(text.begin(), text.end(), ',', '.');
+    if (text.empty()) {
+        return false;
+    }
+    std::istringstream stream(text);
+    stream.imbue(std::locale::classic());
+    double value = 0.0;
+    stream >> value;
+    if (stream.fail() || !std::isfinite(value)) {
+        return false;
+    }
+    stream >> std::ws;
+    if (!stream.eof()) {
+        return false;
+    }
+    out = value;
+    return true;
 }
 
 void validateOptions(const NumericInputOptions& options) {
@@ -168,6 +196,14 @@ void NumericInput::decrement() {
 void NumericInput::setEnabled(bool enabled) noexcept {
     enabled_ = enabled;
     if (!enabled_) {
+        if (editing_) {
+            editing_ = false;
+            editText_.clear();
+            try {
+                refreshLabel();
+            } catch (...) {
+            }
+        }
         focused_ = false;
         hoveredRegion_ = StepRegion::None;
         pressedRegion_ = StepRegion::None;
@@ -180,6 +216,14 @@ bool NumericInput::isEnabled() const noexcept {
 
 bool NumericInput::isFocused() const noexcept {
     return focused_;
+}
+
+bool NumericInput::isEditing() const noexcept {
+    return editing_;
+}
+
+const std::string& NumericInput::editText() const noexcept {
+    return editText_;
 }
 
 void NumericInput::setOnChanged(ChangedHandler onChanged) {
@@ -257,6 +301,17 @@ void NumericInput::onPaint(std::vector<PaintCommand>& commands) const {
         invalidTextureId,
         std::max(0.0F, style_.cornerRadius - ringWidth),
     });
+
+    if (editing_ && focused_) {   // caret after the typed text
+        const float x = caretX();
+        const float top = bounds().y + style_.contentPadding.top;
+        const float height = std::max(
+            1.0F, bounds().height - style_.contentPadding.vertical());
+        commands.push_back({
+            {x, top, 1.5F, height}, clip(), style_.text, invalidTextureId,
+            0.0F,
+        });
+    }
 
     if (enabled_) {
         for (const StepRegion region :
@@ -356,6 +411,10 @@ bool NumericInput::acceptsFocus() const noexcept {
 bool NumericInput::onFocusChanged(bool focused) {
     const bool changed = focused_ != focused;
     focused_ = focused;
+    if (!focused_ && editing_) {   // leaving the field applies what was typed
+        commitEdit();
+        return true;
+    }
     return changed;
 }
 
@@ -368,8 +427,57 @@ bool NumericInput::onKeyEvent(const WidgetKeyEvent& event) {
         pressedRegion_ = StepRegion::None;
         return changed;
     }
+    // Typed entry keys. Releases are swallowed too so they never reach a
+    // command line behind the field.
+    switch (event.key) {
+    case KeyCode::Enter:
+        if (event.type == WidgetKeyEventType::Press && editing_) {
+            commitEdit();
+        }
+        return true;
+    case KeyCode::Escape:
+        if (event.type == WidgetKeyEventType::Press && editing_) {
+            cancelEdit();
+            return true;
+        }
+        return false;
+    case KeyCode::Backspace:
+        if (event.type == WidgetKeyEventType::Press) {
+            if (!editing_) {   // edit the shown value from its end
+                const auto* label = dynamic_cast<const Label*>(child());
+                beginEdit(label ? std::string(label->text()) : std::string{});
+            }
+            if (!editText_.empty()) {
+                editText_.pop_back();
+            }
+            refreshLabel();
+        }
+        return true;
+    case KeyCode::Delete:
+        if (event.type == WidgetKeyEventType::Press) {
+            beginEdit(std::string{});
+        }
+        return true;
+    default:
+        break;
+    }
     const double largeStep = step_ * 10.0;
     if (event.type == WidgetKeyEventType::Press) {
+        if (editing_) {   // stepping keys apply the typed value first
+            switch (event.key) {
+            case KeyCode::Up:
+            case KeyCode::Down:
+            case KeyCode::PageUp:
+            case KeyCode::PageDown:
+                commitEdit();
+                break;
+            case KeyCode::Home:
+            case KeyCode::End:
+                return true;
+            default:
+                break;
+            }
+        }
         switch (event.key) {
         case KeyCode::Up:
             applyUserValue(value_ + step_);
@@ -415,9 +523,93 @@ void NumericInput::applyUserValue(double value) {
     }
 }
 
+bool NumericInput::acceptsTextInput() const noexcept {
+    return enabled_ && focused_;
+}
+
+Rect NumericInput::textInputRect() const {
+    return {
+        caretX(),
+        bounds().y + style_.contentPadding.top,
+        1.5F,
+        std::max(1.0F, bounds().height - style_.contentPadding.vertical()),
+    };
+}
+
+bool NumericInput::onTextInputEvent(const TextInputEvent& event) {
+    if (!enabled_ || !focused_) {
+        return false;
+    }
+    if (event.type != TextInputEventType::Commit) {
+        return true;   // IME composition has no meaning for a number
+    }
+    std::string typed;
+    for (const char c : event.text) {
+        if (isNumberCharacter(c)) {
+            typed.push_back(c);
+        }
+    }
+    if (typed.empty()) {
+        return true;
+    }
+    if (!editing_) {
+        beginEdit(std::string{});   // the first character replaces the value
+    }
+    editText_ += typed;
+    refreshLabel();
+    return true;
+}
+
+void NumericInput::beginEdit(std::string text) {
+    editing_ = true;
+    editText_ = std::move(text);
+    pressedRegion_ = StepRegion::None;
+    refreshLabel();
+}
+
+void NumericInput::commitEdit() {
+    if (!editing_) {
+        return;
+    }
+    const std::string text = std::move(editText_);
+    editing_ = false;
+    editText_.clear();
+    double typed = 0.0;
+    if (parseTypedNumber(text, typed)) {
+        applyUserValue(typed);
+    }
+    refreshLabel();   // clamped value, or the old one if the text was not a number
+}
+
+void NumericInput::cancelEdit() {
+    if (!editing_) {
+        return;
+    }
+    editing_ = false;
+    editText_.clear();
+    refreshLabel();
+}
+
+float NumericInput::caretX() const {
+    const Widget* label = child();
+    float width = 0.0F;
+    if (label) {
+        width = label->measure(LayoutConstraints::loose(
+            {unboundedLayoutSize, unboundedLayoutSize})).width;
+    }
+    const float right = bounds().x + bounds().width -
+        style_.stepButtonWidth - style_.contentPadding.right;
+    return std::min(bounds().x + style_.contentPadding.left + width + 1.0F,
+        std::max(bounds().x, right));
+}
+
 void NumericInput::refreshLabel() {
     auto* label = dynamic_cast<Label*>(child());
     if (!label) {
+        return;
+    }
+    if (editing_) {
+        label->setText(editText_);
         return;
     }
     double display = value_;

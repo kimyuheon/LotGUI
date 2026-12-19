@@ -171,6 +171,74 @@ void editsNumericValueWithinItsRange() {
         "numeric input must paint field, step controls, and text");
 }
 
+void typesNumericValueWithEnterAndEscape() {
+    auto engine = std::make_shared<TestTextEngine>();
+    lotui::NumericInputOptions options;
+    options.value = 1.0;
+    options.minimum = -100.0;
+    options.maximum = 100.0;
+    options.decimalPlaces = 2;
+    int changes = 0;
+    double lastValue = 0.0;
+    auto input = std::make_unique<lotui::NumericInput>(engine, options,
+        [&changes, &lastValue](double value) {
+            ++changes;
+            lastValue = value;
+        });
+    lotui::NumericInput* observed = input.get();
+    lotui::WidgetTree tree(std::move(input));
+    tree.layout({0.0F, 0.0F, 160.0F, 40.0F});
+
+    tree.pointerPressed({20.0F, 20.0F}, lotui::PointerButton::Primary);
+    tree.pointerReleased({20.0F, 20.0F}, lotui::PointerButton::Primary);
+    require(observed->isFocused() && tree.textInputState().enabled,
+        "clicking the value must focus the field for typing");
+    const auto type = [&tree](const std::string& text) {
+        tree.textInput({lotui::TextInputEventType::Commit, text});
+    };
+    type("4");
+    type("2.5");
+    require(observed->isEditing() && observed->editText() == "42.5" &&
+            changes == 0,
+        "typed digits replace the shown value without applying it yet");
+    type("x");
+    require(observed->editText() == "42.5",
+        "non-numeric characters must be ignored");
+    tree.keyPressed(lotui::KeyCode::Backspace);
+    tree.keyReleased(lotui::KeyCode::Backspace);
+    require(observed->editText() == "42.",
+        "Backspace must erase the last typed character");
+    tree.keyPressed(lotui::KeyCode::Enter);
+    tree.keyReleased(lotui::KeyCode::Enter);
+    require(!observed->isEditing() && near(observed->value(), 42.0) &&
+            changes == 1 && near(lastValue, 42.0),
+        "Enter must apply the typed value");
+
+    type("-7,25");
+    tree.keyPressed(lotui::KeyCode::Escape);
+    require(!observed->isEditing() && near(observed->value(), 42.0) &&
+            changes == 1,
+        "Escape must restore the value before typing");
+
+    type("500");
+    tree.keyPressed(lotui::KeyCode::Enter);
+    require(near(observed->value(), 100.0) && changes == 2,
+        "typed values must be clamped to the range");
+
+    type("-7,25");
+    tree.clearFocus();
+    require(!observed->isEditing() && near(observed->value(), -7.25) &&
+            changes == 3,
+        "leaving the field must apply the typed value (comma as decimal)");
+
+    tree.pointerPressed({20.0F, 20.0F}, lotui::PointerButton::Primary);
+    tree.pointerReleased({20.0F, 20.0F}, lotui::PointerButton::Primary);
+    type("-");
+    tree.keyPressed(lotui::KeyCode::Enter);
+    require(near(observed->value(), -7.25) && changes == 3,
+        "text that is not a number must keep the old value");
+}
+
 void rejectsInvalidNumericConfiguration() {
     auto engine = std::make_shared<TestTextEngine>();
     lotui::NumericInputOptions options;
@@ -223,6 +291,7 @@ void editsVectorAxesIndependently() {
 int main() {
     togglesCheckboxWithPointerAndKeyboard();
     editsNumericValueWithinItsRange();
+    typesNumericValueWithEnterAndEscape();
     rejectsInvalidNumericConfiguration();
     editsVectorAxesIndependently();
     std::cout << "form_widget_tests passed\n";

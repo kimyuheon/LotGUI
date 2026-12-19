@@ -5,6 +5,7 @@
 
 #include <functional>
 #include <memory>
+#include <string>
 
 namespace lotui {
 
@@ -62,6 +63,11 @@ public:
     bool isEnabled() const noexcept;
     bool isFocused() const noexcept;
 
+    // Typed entry: with focus, digits replace the shown value; Enter (or losing
+    // focus) applies it, Escape restores the previous value.
+    bool isEditing() const noexcept;
+    const std::string& editText() const noexcept;
+
     void setOnChanged(ChangedHandler onChanged);
     void setStyle(NumericInputStyle style) noexcept;
     const NumericInputStyle& style() const noexcept;
@@ -76,6 +82,9 @@ protected:
     bool acceptsFocus() const noexcept override;
     bool onFocusChanged(bool focused) override;
     bool onKeyEvent(const WidgetKeyEvent& event) override;
+    bool acceptsTextInput() const noexcept override;
+    Rect textInputRect() const override;
+    bool onTextInputEvent(const TextInputEvent& event) override;
 
 private:
     enum class StepRegion {
@@ -86,6 +95,10 @@ private:
 
     void applyUserValue(double value);
     void refreshLabel();
+    void beginEdit(std::string text);
+    void commitEdit();
+    void cancelEdit();
+    float caretX() const;
     StepRegion stepRegion(Point position) const noexcept;
     Rect stepRegionBounds(StepRegion region) const noexcept;
 
@@ -99,6 +112,8 @@ private:
     NumericInputStyle style_{};
     bool enabled_{true};
     bool focused_{false};
+    bool editing_{false};
+    std::string editText_{};
     StepRegion hoveredRegion_{StepRegion::None};
     StepRegion pressedRegion_{StepRegion::None};
 };
