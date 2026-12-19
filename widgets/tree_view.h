@@ -10,11 +10,13 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #define LOTUI_TREE_VIEW_HAS_RENAME 1
 #define LOTUI_TREE_VIEW_HAS_MIXED_CHECK 1
 #define LOTUI_TREE_VIEW_HAS_DROP 1
+#define LOTUI_TREE_VIEW_HAS_MARKED 1
 
 namespace lotui {
 
@@ -99,6 +101,10 @@ public:
     std::size_t visibleRowCount() const noexcept;
     bool setSelectedId(std::string_view id);
     std::optional<std::string> selectedId() const;
+    // Rows painted as selected in addition to selectedId() — for hosts whose
+    // model keeps a multi-selection. Kept by ID across setNodes; no events.
+    void setMarkedIds(std::vector<std::string> ids);
+    bool isMarked(std::string_view id) const noexcept;
     bool setExpanded(std::string_view id, bool expanded);
     bool isExpanded(std::string_view id) const noexcept;
     bool setChecked(std::string_view id, bool checked);
@@ -158,6 +164,7 @@ private:
     TreeViewStyle style_{};
     TextStyle textStyle_{};
     std::optional<std::string> selectedId_;
+    std::unordered_set<std::string> markedIds_;
     std::optional<std::size_t> hoveredRow_;
     std::optional<std::size_t> pressedRow_;
     std::optional<std::size_t> dropTargetRow_;

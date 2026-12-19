@@ -452,6 +452,44 @@ void dragDropUsesStableIdsAndRejectsCycles() {
     require(drops == 1, "application drop filter must reject other rows");
 }
 
+// Marked rows (a host's multi-selection) paint like the selected row, keep
+// their IDs across setNodes and never notify.
+void markedRowsPaintAsSelected() {
+    auto engine = std::make_shared<TestTextEngine>();
+    lotui::TreeViewStyle style;
+    style.selected = {0.9F, 0.1F, 0.2F, 1.0F};
+    style.connectorWidth = 0.0F;
+    int selections = 0;
+    auto view = std::make_unique<lotui::TreeView>(engine,
+        std::vector<lotui::TreeNode>{{"a", "A"}, {"b", "B"}, {"c", "C"}},
+        lotui::Size{200.0F, 100.0F}, style);
+    auto* observed = view.get();
+    view->setOnSelectionChanged([&selections](auto) { ++selections; });
+    lotui::WidgetTree tree(std::move(view));
+    tree.layout({0.0F, 0.0F, 200.0F, 100.0F});
+    const auto paintedSelected = [&](std::string_view id) {
+        std::vector<lotui::PaintCommand> commands;
+        tree.paint(commands);
+        const lotui::Rect row = observed->rowBounds(id);
+        for (const auto& c : commands)
+            if (c.bounds.y == row.y && c.bounds.height == row.height &&
+                c.color.red == style.selected.red && c.color.green == style.selected.green)
+                return true;
+        return false;
+    };
+    observed->setSelectedId("a");
+    observed->setMarkedIds({"c"});
+    require(observed->isMarked("c") && !observed->isMarked("b") && selections == 0,
+        "marking rows must not change selection or notify");
+    require(paintedSelected("a") && paintedSelected("c") && !paintedSelected("b"),
+        "marked rows must paint with the selected colour");
+    observed->setNodes({{"a", "A"}, {"b", "B"}, {"c", "C2"}});
+    require(paintedSelected("c"), "marks must survive a model refresh by ID");
+    observed->setMarkedIds({});
+    require(!paintedSelected("c") && paintedSelected("a"),
+        "clearing marks must leave only the selected row");
+}
+
 } // namespace
 
 int main() {
@@ -463,6 +501,7 @@ int main() {
     renamesSelectedNodeWithUtf8Editor();
     dragDropUsesStableIdsAndRejectsCycles();
     rejectsInvalidPreorder();
+    markedRowsPaintAsSelected();
     std::cout << "tree_view_tests passed\n";
     return EXIT_SUCCESS;
 }

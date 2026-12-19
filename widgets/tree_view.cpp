@@ -172,6 +172,15 @@ std::optional<std::string> TreeView::selectedId() const {
     return selectedId_;
 }
 
+void TreeView::setMarkedIds(std::vector<std::string> ids) {
+    markedIds_.clear();
+    for (auto& id : ids) markedIds_.insert(std::move(id));
+}
+
+bool TreeView::isMarked(std::string_view id) const noexcept {
+    return markedIds_.find(std::string(id)) != markedIds_.end();
+}
+
 bool TreeView::setExpanded(std::string_view id, bool expanded) {
     const auto index = nodeIndex(id);
     return index && expand(*index, expanded, false);
@@ -342,7 +351,8 @@ void TreeView::onPaint(std::vector<PaintCommand>& commands) const {
             bounds().width, style_.rowHeight};
         const Rect rowClip = intersect(rectangle, clip());
         if (!hasArea(rowClip)) continue;
-        const bool selected = selectedId_ && *selectedId_ == node.id;
+        const bool selected = (selectedId_ && *selectedId_ == node.id) ||
+            markedIds_.count(node.id) != 0;
         if (selected || hoveredRow_ == row || dropTargetRow_ == row) {
             commands.push_back({rectangle, rowClip,
                 dropTargetRow_ == row ? style_.dropTarget :
