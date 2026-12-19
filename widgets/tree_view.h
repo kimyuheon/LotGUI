@@ -101,6 +101,8 @@ public:
     std::size_t visibleRowCount() const noexcept;
     bool setSelectedId(std::string_view id);
     std::optional<std::string> selectedId() const;
+    // Drops the selected row without notifying (the host model cleared it).
+    void clearSelection() noexcept;
     // Rows painted as selected in addition to selectedId() — for hosts whose
     // model keeps a multi-selection. Kept by ID across setNodes; no events.
     void setMarkedIds(std::vector<std::string> ids);

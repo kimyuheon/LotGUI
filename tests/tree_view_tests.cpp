@@ -488,6 +488,9 @@ void markedRowsPaintAsSelected() {
     observed->setMarkedIds({});
     require(!paintedSelected("c") && paintedSelected("a"),
         "clearing marks must leave only the selected row");
+    observed->clearSelection();
+    require(!observed->selectedId() && !paintedSelected("a") && selections == 0,
+        "clearSelection must drop the highlight without notifying");
 }
 
 } // namespace

@@ -172,6 +172,10 @@ std::optional<std::string> TreeView::selectedId() const {
     return selectedId_;
 }
 
+void TreeView::clearSelection() noexcept {
+    selectedId_.reset();
+}
+
 void TreeView::setMarkedIds(std::vector<std::string> ids) {
     markedIds_.clear();
     for (auto& id : ids) markedIds_.insert(std::move(id));
