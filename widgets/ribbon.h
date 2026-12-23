@@ -12,9 +12,9 @@
 namespace lotui {
 
 struct RibbonGroupStyle {
-    Color background{0.14F, 0.17F, 0.23F, 1.0F};
-    Color titleColor{0.72F, 0.77F, 0.86F, 1.0F};
-    Color separator{0.28F, 0.32F, 0.40F, 1.0F};
+    Color background{srgbColor(0.14F, 0.17F, 0.23F, 1.0F)};
+    Color titleColor{srgbColor(0.72F, 0.77F, 0.86F, 1.0F)};
+    Color separator{srgbColor(0.28F, 0.32F, 0.40F, 1.0F)};
     EdgeInsets contentPadding{8.0F, 8.0F, 8.0F, 6.0F};
     float titleHeight{22.0F};
     float separatorWidth{1.0F};
@@ -77,15 +77,15 @@ private:
 };
 
 struct RibbonStyle {
-    Color background{0.09F, 0.11F, 0.16F, 1.0F};
-    Color tabBar{0.12F, 0.15F, 0.21F, 1.0F};
-    Color tabNormal{0.12F, 0.15F, 0.21F, 1.0F};
-    Color tabHovered{0.20F, 0.25F, 0.34F, 1.0F};
-    Color tabPressed{0.15F, 0.20F, 0.29F, 1.0F};
-    Color tabSelected{0.18F, 0.23F, 0.32F, 1.0F};
-    Color text{0.84F, 0.88F, 0.95F, 1.0F};
-    Color selectedText{0.98F, 0.99F, 1.0F, 1.0F};
-    Color focusRing{0.96F, 0.82F, 0.32F, 1.0F};
+    Color background{srgbColor(0.09F, 0.11F, 0.16F, 1.0F)};
+    Color tabBar{srgbColor(0.12F, 0.15F, 0.21F, 1.0F)};
+    Color tabNormal{srgbColor(0.12F, 0.15F, 0.21F, 1.0F)};
+    Color tabHovered{srgbColor(0.20F, 0.25F, 0.34F, 1.0F)};
+    Color tabPressed{srgbColor(0.15F, 0.20F, 0.29F, 1.0F)};
+    Color tabSelected{srgbColor(0.18F, 0.23F, 0.32F, 1.0F)};
+    Color text{srgbColor(0.84F, 0.88F, 0.95F, 1.0F)};
+    Color selectedText{srgbColor(0.98F, 0.99F, 1.0F, 1.0F)};
+    Color focusRing{srgbColor(0.96F, 0.82F, 0.32F, 1.0F)};
     EdgeInsets contentPadding{8.0F, 8.0F, 8.0F, 8.0F};
     float tabBarHeight{38.0F};
     float tabHorizontalPadding{16.0F};

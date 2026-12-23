@@ -19,13 +19,13 @@ struct DocumentTab {
 };
 
 struct DocumentTabStyle {
-    Color background{0.12F, 0.14F, 0.17F, 1.0F};
-    Color normal{0.17F, 0.19F, 0.22F, 1.0F};
-    Color hovered{0.24F, 0.27F, 0.31F, 1.0F};
-    Color selected{0.25F, 0.30F, 0.36F, 1.0F};
-    Color accent{0.42F, 0.65F, 0.85F, 1.0F};
-    Color text{0.91F, 0.93F, 0.95F, 1.0F};
-    Color muted{0.67F, 0.72F, 0.77F, 1.0F};
+    Color background{srgbColor(0.12F, 0.14F, 0.17F, 1.0F)};
+    Color normal{srgbColor(0.17F, 0.19F, 0.22F, 1.0F)};
+    Color hovered{srgbColor(0.24F, 0.27F, 0.31F, 1.0F)};
+    Color selected{srgbColor(0.25F, 0.30F, 0.36F, 1.0F)};
+    Color accent{srgbColor(0.42F, 0.65F, 0.85F, 1.0F)};
+    Color text{srgbColor(0.91F, 0.93F, 0.95F, 1.0F)};
+    Color muted{srgbColor(0.67F, 0.72F, 0.77F, 1.0F)};
     float height{36.0F};
     float minimumTabWidth{82.0F};
     float maximumTabWidth{180.0F};

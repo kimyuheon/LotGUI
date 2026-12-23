@@ -53,7 +53,7 @@ private:
     std::shared_ptr<const TextEngine> textEngine_;
     std::string text_;
     TextStyle style_{};
-    Color color_{0.93F, 0.95F, 1.0F, 1.0F};
+    Color color_{srgbColor(0.93F, 0.95F, 1.0F, 1.0F)};
     HorizontalTextAlignment horizontalAlignment_{
         HorizontalTextAlignment::Start};
     VerticalTextAlignment verticalAlignment_{VerticalTextAlignment::Top};

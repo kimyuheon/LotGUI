@@ -23,7 +23,7 @@ struct InlineTextEditHandlers {
 
 struct InlineTextEditorOptions {
     bool commitOnFocusLoss{true};
-    Color invalidFocusRing{0.94F, 0.28F, 0.32F, 1.0F};
+    Color invalidFocusRing{srgbColor(0.94F, 0.28F, 0.32F, 1.0F)};
 };
 
 class InlineTextEditor final {

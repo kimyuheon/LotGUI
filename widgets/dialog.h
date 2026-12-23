@@ -10,10 +10,10 @@
 namespace lotui {
 
 struct DialogStyle {
-    Color background{0.12F, 0.15F, 0.21F, 1.0F};
+    Color background{srgbColor(0.12F, 0.15F, 0.21F, 1.0F)};
     float cornerRadius{12.0F};
     EdgeInsets titlePadding{24.0F, 16.0F, 24.0F, 12.0F};
-    Color titleDivider{0.30F, 0.34F, 0.42F, 1.0F};
+    Color titleDivider{srgbColor(0.30F, 0.34F, 0.42F, 1.0F)};
     float titleDividerHeight{1.0F};
     float titleContentSpacing{8.0F};
     EdgeInsets contentPadding{24.0F, 20.0F, 24.0F, 20.0F};
@@ -71,7 +71,7 @@ private:
 };
 
 struct DialogHostStyle {
-    Color scrim{0.0F, 0.0F, 0.0F, 0.58F};
+    Color scrim{srgbColor(0.0F, 0.0F, 0.0F, 0.58F)};
     EdgeInsets modalMargin{24.0F, 24.0F, 24.0F, 24.0F};
     Size minimumModelessSize{180.0F, 120.0F};
     bool cancelOnEscape{true};

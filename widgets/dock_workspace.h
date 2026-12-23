@@ -17,9 +17,9 @@ struct DockWorkspaceStyle {
     float minimumContentWidth{120.0F};
     float minimumContentHeight{100.0F};
     float dropZone{72.0F};
-    Color toolbarBackground{0.16F, 0.18F, 0.21F, 1.0F};
-    Color gripColor{0.50F, 0.56F, 0.62F, 1.0F};
-    Color dockPreview{0.31F, 0.51F, 0.72F, 0.36F};
+    Color toolbarBackground{srgbColor(0.16F, 0.18F, 0.21F, 1.0F)};
+    Color gripColor{srgbColor(0.50F, 0.56F, 0.62F, 1.0F)};
+    Color dockPreview{srgbColor(0.31F, 0.51F, 0.72F, 0.36F)};
 };
 
 // The host owns command behavior. Commands remain the same widgets on every side.

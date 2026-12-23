@@ -131,10 +131,10 @@ Color colorValue(
         }
         return static_cast<float>((high << 4U) | low) / 255.0F;
     };
-    return {
+    // #RRGGBB is a display (sRGB) color like CSS; alpha stays coverage.
+    return srgbColor(
         byte(1), byte(3), byte(5),
-        value->size() == 9 ? byte(7) : 1.0F,
-    };
+        value->size() == 9 ? byte(7) : 1.0F);
 }
 
 EdgeInsets insets(
@@ -345,7 +345,7 @@ std::unique_ptr<Widget> buildLabel(
     std::string text = stringValue(element, "text", element.text);
     auto label = std::make_unique<Label>(engine, std::move(text), style);
     label->setColor(colorValue(
-        element, "color", {0.93F, 0.95F, 1.0F, 1.0F}));
+        element, "color", srgbColor(0.93F, 0.95F, 1.0F)));
     label->setHorizontalAlignment(horizontalTextAlignment(element));
     label->setVerticalAlignment(verticalTextAlignment(element));
     return label;
@@ -447,7 +447,7 @@ std::unique_ptr<Widget> buildCheckbox(
             1.0F, number(element, "fontSize", 14.0F));
         auto label = std::make_unique<Label>(engine, text, textStyle);
         label->setColor(colorValue(
-            element, "textColor", {0.93F, 0.95F, 1.0F, 1.0F}));
+            element, "textColor", srgbColor(0.93F, 0.95F, 1.0F)));
         label->setVerticalAlignment(VerticalTextAlignment::Center);
         content = std::move(label);
     }

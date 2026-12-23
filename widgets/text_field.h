@@ -12,18 +12,18 @@
 namespace lotui {
 
 struct TextFieldStyle {
-    Color normal{0.12F, 0.15F, 0.21F, 1.0F};
-    Color hovered{0.16F, 0.20F, 0.28F, 1.0F};
-    Color disabled{0.22F, 0.24F, 0.28F, 1.0F};
-    Color text{0.93F, 0.95F, 1.0F, 1.0F};
-    Color composition{0.36F, 0.68F, 1.0F, 1.0F};
-    Color caret{0.96F, 0.97F, 1.0F, 1.0F};
-    Color focusRing{0.96F, 0.82F, 0.32F, 1.0F};
+    Color normal{srgbColor(0.12F, 0.15F, 0.21F, 1.0F)};
+    Color hovered{srgbColor(0.16F, 0.20F, 0.28F, 1.0F)};
+    Color disabled{srgbColor(0.22F, 0.24F, 0.28F, 1.0F)};
+    Color text{srgbColor(0.93F, 0.95F, 1.0F, 1.0F)};
+    Color composition{srgbColor(0.36F, 0.68F, 1.0F, 1.0F)};
+    Color caret{srgbColor(0.96F, 0.97F, 1.0F, 1.0F)};
+    Color focusRing{srgbColor(0.96F, 0.82F, 0.32F, 1.0F)};
     EdgeInsets contentPadding{12.0F, 8.0F, 12.0F, 8.0F};
     float cornerRadius{7.0F};
     float focusRingWidth{2.0F};
     float caretWidth{1.5F};
-    Color selection{0.23F, 0.43F, 0.68F, 0.85F};
+    Color selection{srgbColor(0.23F, 0.43F, 0.68F, 0.85F)};
 };
 
 class TextField final : public Widget {

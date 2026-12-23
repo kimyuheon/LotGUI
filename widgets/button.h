@@ -8,11 +8,11 @@
 namespace lotui {
 
 struct ButtonStyle {
-    Color normal{0.15F, 0.47F, 0.94F, 1.0F};
-    Color hovered{0.23F, 0.58F, 1.0F, 1.0F};
-    Color pressed{0.08F, 0.35F, 0.78F, 1.0F};
-    Color disabled{0.22F, 0.24F, 0.28F, 1.0F};
-    Color focusRing{0.96F, 0.82F, 0.32F, 1.0F};
+    Color normal{srgbColor(0.15F, 0.47F, 0.94F, 1.0F)};
+    Color hovered{srgbColor(0.23F, 0.58F, 1.0F, 1.0F)};
+    Color pressed{srgbColor(0.08F, 0.35F, 0.78F, 1.0F)};
+    Color disabled{srgbColor(0.22F, 0.24F, 0.28F, 1.0F)};
+    Color focusRing{srgbColor(0.96F, 0.82F, 0.32F, 1.0F)};
     float cornerRadius{8.0F};
     float focusRingWidth{2.0F};
     EdgeInsets contentPadding{12.0F, 8.0F, 12.0F, 8.0F};

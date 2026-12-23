@@ -19,14 +19,14 @@ struct NumericInputOptions {
 };
 
 struct NumericInputStyle {
-    Color normal{0.12F, 0.15F, 0.21F, 1.0F};
-    Color hovered{0.16F, 0.20F, 0.28F, 1.0F};
-    Color stepButton{0.20F, 0.26F, 0.36F, 1.0F};
-    Color stepButtonPressed{0.10F, 0.36F, 0.72F, 1.0F};
-    Color indicator{0.91F, 0.94F, 1.0F, 1.0F};
-    Color text{0.93F, 0.95F, 1.0F, 1.0F};
-    Color disabled{0.22F, 0.24F, 0.28F, 1.0F};
-    Color focusRing{0.96F, 0.82F, 0.32F, 1.0F};
+    Color normal{srgbColor(0.12F, 0.15F, 0.21F, 1.0F)};
+    Color hovered{srgbColor(0.16F, 0.20F, 0.28F, 1.0F)};
+    Color stepButton{srgbColor(0.20F, 0.26F, 0.36F, 1.0F)};
+    Color stepButtonPressed{srgbColor(0.10F, 0.36F, 0.72F, 1.0F)};
+    Color indicator{srgbColor(0.91F, 0.94F, 1.0F, 1.0F)};
+    Color text{srgbColor(0.93F, 0.95F, 1.0F, 1.0F)};
+    Color disabled{srgbColor(0.22F, 0.24F, 0.28F, 1.0F)};
+    Color focusRing{srgbColor(0.96F, 0.82F, 0.32F, 1.0F)};
     EdgeInsets contentPadding{12.0F, 8.0F, 8.0F, 8.0F};
     float stepButtonWidth{28.0F};
     float cornerRadius{7.0F};

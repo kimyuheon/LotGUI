@@ -45,7 +45,10 @@ auto* save = dynamic_cast<lotui::Button*>(ui.find("saveButton"));
 - Value changes: named `onChanged` handlers; the current value is available
   through the typed widget returned by `LoadedUi::find()`
 - Insets: one value, horizontal/vertical pair, or left/top/right/bottom
-- Colors: `#RRGGBB` or `#RRGGBBAA`
+- Colors: `#RRGGBB` or `#RRGGBBAA` — display (sRGB) values as in CSS or an
+  image editor; the loader converts them to the linear `Color` the sRGB render
+  target expects, so `#23272E` shows as `#23272E`. Alpha is coverage and is
+  not converted.
 
 The loader is strict. Unknown widgets, unknown properties, duplicate IDs,
 missing event handlers, invalid values, and unsupported child content produce

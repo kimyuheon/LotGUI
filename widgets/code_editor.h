@@ -13,19 +13,19 @@
 namespace lotui {
 
 struct CodeEditorStyle {
-    Color background{0.11F, 0.13F, 0.16F, 1.0F};
-    Color gutter{0.09F, 0.11F, 0.14F, 1.0F};
-    Color currentLine{0.15F, 0.18F, 0.22F, 1.0F};
-    Color text{0.90F, 0.92F, 0.94F, 1.0F};
-    Color lineNumber{0.55F, 0.61F, 0.67F, 1.0F};
-    Color keyword{0.56F, 0.75F, 1.00F, 1.0F};
-    Color string{0.75F, 0.88F, 0.62F, 1.0F};
-    Color number{0.95F, 0.72F, 0.53F, 1.0F};
-    Color comment{0.59F, 0.67F, 0.70F, 1.0F};
-    Color selection{0.25F, 0.39F, 0.55F, 0.85F};
-    Color caret{0.96F, 0.97F, 0.99F, 1.0F};
-    Color composition{0.46F, 0.75F, 1.0F, 1.0F};
-    Color breakpoint{0.88F, 0.34F, 0.37F, 1.0F};
+    Color background{srgbColor(0.11F, 0.13F, 0.16F, 1.0F)};
+    Color gutter{srgbColor(0.09F, 0.11F, 0.14F, 1.0F)};
+    Color currentLine{srgbColor(0.15F, 0.18F, 0.22F, 1.0F)};
+    Color text{srgbColor(0.90F, 0.92F, 0.94F, 1.0F)};
+    Color lineNumber{srgbColor(0.55F, 0.61F, 0.67F, 1.0F)};
+    Color keyword{srgbColor(0.56F, 0.75F, 1.00F, 1.0F)};
+    Color string{srgbColor(0.75F, 0.88F, 0.62F, 1.0F)};
+    Color number{srgbColor(0.95F, 0.72F, 0.53F, 1.0F)};
+    Color comment{srgbColor(0.59F, 0.67F, 0.70F, 1.0F)};
+    Color selection{srgbColor(0.25F, 0.39F, 0.55F, 0.85F)};
+    Color caret{srgbColor(0.96F, 0.97F, 0.99F, 1.0F)};
+    Color composition{srgbColor(0.46F, 0.75F, 1.0F, 1.0F)};
+    Color breakpoint{srgbColor(0.88F, 0.34F, 0.37F, 1.0F)};
     float lineHeight{23.0F};
     float gutterWidth{54.0F};
     float padding{10.0F};

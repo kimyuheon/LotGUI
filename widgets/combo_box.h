@@ -13,17 +13,17 @@
 namespace lotui {
 
 struct ComboBoxStyle {
-    Color normal{0.13F, 0.16F, 0.22F, 1.0F};
-    Color hovered{0.17F, 0.21F, 0.29F, 1.0F};
-    Color pressed{0.10F, 0.13F, 0.19F, 1.0F};
-    Color disabled{0.22F, 0.24F, 0.28F, 1.0F};
-    Color popupBackground{0.11F, 0.14F, 0.20F, 1.0F};
-    Color popupHovered{0.19F, 0.25F, 0.35F, 1.0F};
-    Color popupSelected{0.14F, 0.43F, 0.82F, 1.0F};
-    Color text{0.93F, 0.95F, 1.0F, 1.0F};
-    Color disabledText{0.58F, 0.61F, 0.67F, 1.0F};
-    Color arrow{0.52F, 0.72F, 1.0F, 1.0F};
-    Color focusRing{0.96F, 0.82F, 0.32F, 1.0F};
+    Color normal{srgbColor(0.13F, 0.16F, 0.22F, 1.0F)};
+    Color hovered{srgbColor(0.17F, 0.21F, 0.29F, 1.0F)};
+    Color pressed{srgbColor(0.10F, 0.13F, 0.19F, 1.0F)};
+    Color disabled{srgbColor(0.22F, 0.24F, 0.28F, 1.0F)};
+    Color popupBackground{srgbColor(0.11F, 0.14F, 0.20F, 1.0F)};
+    Color popupHovered{srgbColor(0.19F, 0.25F, 0.35F, 1.0F)};
+    Color popupSelected{srgbColor(0.14F, 0.43F, 0.82F, 1.0F)};
+    Color text{srgbColor(0.93F, 0.95F, 1.0F, 1.0F)};
+    Color disabledText{srgbColor(0.58F, 0.61F, 0.67F, 1.0F)};
+    Color arrow{srgbColor(0.52F, 0.72F, 1.0F, 1.0F)};
+    Color focusRing{srgbColor(0.96F, 0.82F, 0.32F, 1.0F)};
     EdgeInsets contentPadding{9.0F, 4.0F, 7.0F, 4.0F};
     EdgeInsets popupPadding{4.0F, 4.0F, 4.0F, 4.0F};
     float arrowAreaWidth{24.0F};

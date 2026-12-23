@@ -15,12 +15,12 @@ struct SliderOptions {
 };
 
 struct SliderStyle {
-    Color track{0.27F, 0.31F, 0.36F, 1.0F};
-    Color filled{0.12F, 0.40F, 0.72F, 1.0F};
-    Color thumb{0.95F, 0.96F, 0.97F, 1.0F};
-    Color thumbHovered{1.0F, 1.0F, 1.0F, 1.0F};
-    Color disabled{0.40F, 0.42F, 0.44F, 1.0F};
-    Color focusRing{0.96F, 0.82F, 0.32F, 1.0F};
+    Color track{srgbColor(0.27F, 0.31F, 0.36F, 1.0F)};
+    Color filled{srgbColor(0.12F, 0.40F, 0.72F, 1.0F)};
+    Color thumb{srgbColor(0.95F, 0.96F, 0.97F, 1.0F)};
+    Color thumbHovered{srgbColor(1.0F, 1.0F, 1.0F, 1.0F)};
+    Color disabled{srgbColor(0.40F, 0.42F, 0.44F, 1.0F)};
+    Color focusRing{srgbColor(0.96F, 0.82F, 0.32F, 1.0F)};
     float trackHeight{4.0F};
     float thumbSize{14.0F};
     float focusRingWidth{2.0F};

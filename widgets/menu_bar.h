@@ -35,13 +35,13 @@ struct Menu {
 };
 
 struct MenuBarStyle {
-    Color background{0.12F, 0.15F, 0.19F, 1.0F};
-    Color popupBackground{0.15F, 0.18F, 0.22F, 1.0F};
-    Color hovered{0.23F, 0.29F, 0.35F, 1.0F};
-    Color selected{0.25F, 0.33F, 0.40F, 1.0F};
-    Color text{0.93F, 0.95F, 0.97F, 1.0F};
-    Color muted{0.65F, 0.70F, 0.75F, 1.0F};
-    Color separator{0.34F, 0.39F, 0.44F, 1.0F};
+    Color background{srgbColor(0.12F, 0.15F, 0.19F, 1.0F)};
+    Color popupBackground{srgbColor(0.15F, 0.18F, 0.22F, 1.0F)};
+    Color hovered{srgbColor(0.23F, 0.29F, 0.35F, 1.0F)};
+    Color selected{srgbColor(0.25F, 0.33F, 0.40F, 1.0F)};
+    Color text{srgbColor(0.93F, 0.95F, 0.97F, 1.0F)};
+    Color muted{srgbColor(0.65F, 0.70F, 0.75F, 1.0F)};
+    Color separator{srgbColor(0.34F, 0.39F, 0.44F, 1.0F)};
     float barHeight{28.0F};
     float rowHeight{27.0F};
     float separatorHeight{9.0F};

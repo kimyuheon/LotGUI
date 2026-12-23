@@ -8,12 +8,12 @@
 namespace lotui {
 
 struct CheckboxStyle {
-    Color unchecked{0.16F, 0.19F, 0.25F, 1.0F};
-    Color hovered{0.22F, 0.27F, 0.36F, 1.0F};
-    Color checked{0.15F, 0.47F, 0.94F, 1.0F};
-    Color checkmark{0.95F, 0.97F, 1.0F, 1.0F};
-    Color disabled{0.25F, 0.27F, 0.31F, 1.0F};
-    Color focusRing{0.96F, 0.82F, 0.32F, 1.0F};
+    Color unchecked{srgbColor(0.16F, 0.19F, 0.25F, 1.0F)};
+    Color hovered{srgbColor(0.22F, 0.27F, 0.36F, 1.0F)};
+    Color checked{srgbColor(0.15F, 0.47F, 0.94F, 1.0F)};
+    Color checkmark{srgbColor(0.95F, 0.97F, 1.0F, 1.0F)};
+    Color disabled{srgbColor(0.25F, 0.27F, 0.31F, 1.0F)};
+    Color focusRing{srgbColor(0.96F, 0.82F, 0.32F, 1.0F)};
     float boxSize{22.0F};
     float spacing{10.0F};
     float cornerRadius{5.0F};

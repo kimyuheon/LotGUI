@@ -2,42 +2,42 @@
 <Column id="settingsDialog"
         spacing="12"
         padding="20"
-        background="#020203"
+        background="#16161C"
         cornerRadius="12">
   <Label id="title"
          text="프로젝트 설정"
          fontSize="22"
          fontWeight="600"
-         color="#D0D8E5" />
+         color="#E9EDF3" />
 
   <Label text="LotML과 C++ 코드는 같은 WidgetTree를 만듭니다."
-         color="#6D7D95" />
+         color="#AFBAC9" />
 
   <TextField id="projectName"
              text="새 프로젝트"
-             normal="#040507" hovered="#07080C"
-             textColor="#D0D8E5" focusRing="#457AC8"
+             normal="#22262E" hovered="#2E323D"
+             textColor="#E9EDF3" focusRing="#8EB8E5"
              onChanged="settingsChanged"
              onSubmitted="save" />
 
   <Checkbox id="snapToGrid"
             text="격자에 맞춤"
             checked="true"
-            unchecked="#080A0D" hovered="#090E18" checkedColor="#08101D"
-            checkmark="#D0D8E5" textColor="#D0D8E5" focusRing="#457AC8"
+            unchecked="#323840" hovered="#354256" checkedColor="#32475F"
+            checkmark="#E9EDF3" textColor="#E9EDF3" focusRing="#8EB8E5"
             onChanged="settingsChanged" />
 
   <Row spacing="12" crossAlign="center">
-    <Label text="격자 크기" minWidth="100" color="#D0D8E5" />
+    <Label text="격자 크기" minWidth="100" color="#E9EDF3" />
     <NumericInput id="gridSize"
                   value="10"
                   minimum="0.5"
                   maximum="100"
                   step="0.5"
                   decimalPlaces="1"
-                  normal="#040507" hovered="#07080C"
-                  stepButton="#070A0E" stepButtonPressed="#08101D"
-                  textColor="#D0D8E5" indicator="#D0D8E5" focusRing="#457AC8"
+                  normal="#22262E" hovered="#2E323D"
+                  stepButton="#2E3842" stepButtonPressed="#32475F"
+                  textColor="#E9EDF3" indicator="#E9EDF3" focusRing="#8EB8E5"
                   onChanged="settingsChanged" />
   </Row>
 
@@ -45,12 +45,12 @@
     <Button id="cancelButton"
             text="취소"
             width="96"
-            normal="#06080B" hovered="#090E18" pressed="#060A11" focusRing="#457AC8"
+            normal="#2A323B" hovered="#354256" pressed="#2A3849" focusRing="#8EB8E5"
             onClick="cancel" />
     <Button id="saveButton"
             text="저장"
             width="96"
-            normal="#08101D" hovered="#0B182A" pressed="#060A11" focusRing="#457AC8"
+            normal="#32475F" hovered="#3B5671" pressed="#2A3849" focusRing="#8EB8E5"
             onClick="save" />
   </Row>
 </Column>
