@@ -68,6 +68,7 @@ lotui::KeyCode keyCode(NSEvent* event) {
     MacOSWindowImpl* owner;
     NSUInteger markedTextLength;
     NSRange markedSelection;
+    BOOL commandPassed;
 }
 - (void)pushMousePosition:(NSEvent*)event;
 - (void)pushMouseButton:(NSEvent*)event
@@ -258,16 +259,36 @@ private:
 }
 
 - (void)keyDown:(NSEvent*)event {
-    if (owner != nullptr) {
-        owner->pushKey(
-            keyCode(event),
-            keyModifiers(event),
-            true,
-            event.isARepeat == YES);
-        if (owner->textInputEnabled() &&
-            (event.modifierFlags & NSEventModifierFlagCommand) == 0) {
-            [self interpretKeyEvents:@[event]];
+    if (owner == nullptr) {
+        return;
+    }
+    const bool interpret = owner->textInputEnabled() &&
+        (event.modifierFlags & NSEventModifierFlagCommand) == 0;
+    // While composing, let the input method commit first so the committed
+    // text arrives before Enter or Escape. Korean input methods pass the key
+    // on after committing (doCommandBySelector); Japanese and Chinese ones
+    // only confirm. Escape always reaches the application.
+    if (interpret && markedTextLength > 0) {
+        commandPassed = NO;
+        [self interpretKeyEvents:@[event]];
+        const lotui::KeyCode key = keyCode(event);
+        const bool escape = key == lotui::KeyCode::Escape;
+        if (escape && markedTextLength > 0) {
+            [[self inputContext] discardMarkedText];
+            [self unmarkText];
         }
+        if (commandPassed == YES || escape) {
+            owner->pushKey(key, keyModifiers(event), true, event.isARepeat == YES);
+        }
+        return;
+    }
+    owner->pushKey(
+        keyCode(event),
+        keyModifiers(event),
+        true,
+        event.isARepeat == YES);
+    if (interpret) {
+        [self interpretKeyEvents:@[event]];
     }
 }
 
@@ -349,6 +370,7 @@ private:
 
 - (void)doCommandBySelector:(SEL)selector {
     (void)selector;
+    commandPassed = YES;
 }
 
 - (void)keyUp:(NSEvent*)event {
