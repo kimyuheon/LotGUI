@@ -483,10 +483,33 @@ if(LOTUI_BUILD_VULKAN_RENDERER)
         VERBATIM
     )
 
+    # The same fragment shader writing a second blend color (subpixel text).
+    set(_lotui_rectangle_dual_fragment_spv
+        "${_lotui_generated_directory}/rectangle_dual.frag.spv")
+    set(_lotui_rectangle_dual_fragment_header
+        "${_lotui_generated_directory}/rectangle_dual_fragment_spirv.h")
+    add_custom_command(
+        OUTPUT "${_lotui_rectangle_dual_fragment_header}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${_lotui_generated_directory}"
+        COMMAND "${LOTUI_GLSLANG_VALIDATOR}" -V -DLOTUI_DUAL_SOURCE=1
+            "${CMAKE_CURRENT_SOURCE_DIR}/renderer/vulkan/shaders/rectangle.frag"
+            -o "${_lotui_rectangle_dual_fragment_spv}"
+        COMMAND "${CMAKE_COMMAND}"
+            -DINPUT=${_lotui_rectangle_dual_fragment_spv}
+            -DOUTPUT=${_lotui_rectangle_dual_fragment_header}
+            -DVARIABLE=rectangleDualFragmentSpirv
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedSpirv.cmake"
+        DEPENDS
+            renderer/vulkan/shaders/rectangle.frag
+            cmake/EmbedSpirv.cmake
+        VERBATIM
+    )
+
     add_library(lotui_vulkan STATIC
         renderer/vulkan/vulkan_renderer.cpp
         "${_lotui_rectangle_vertex_header}"
         "${_lotui_rectangle_fragment_header}"
+        "${_lotui_rectangle_dual_fragment_header}"
     )
     add_library(LotUI::Vulkan ALIAS lotui_vulkan)
     target_include_directories(lotui_vulkan
@@ -537,7 +560,8 @@ if(LOTUI_BUILD_VULKAN_RENDERER)
     add_library(lotui_vulkan_embedded STATIC
         renderer/vulkan/vulkan_embedded_renderer.cpp
         "${_lotui_rectangle_vertex_header}"
-        "${_lotui_rectangle_fragment_header}")
+        "${_lotui_rectangle_fragment_header}"
+        "${_lotui_rectangle_dual_fragment_header}")
     add_library(LotUI::VulkanEmbedded ALIAS lotui_vulkan_embedded)
     target_include_directories(lotui_vulkan_embedded
         PUBLIC

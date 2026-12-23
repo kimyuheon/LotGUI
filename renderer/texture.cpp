@@ -32,6 +32,7 @@ std::size_t textureBytesPerPixel(TextureFormat format) noexcept {
     case TextureFormat::R8Unorm:
         return 1;
     case TextureFormat::Rgba8Unorm:
+    case TextureFormat::LcdCoverage8:
         return 4;
     }
     return 0;

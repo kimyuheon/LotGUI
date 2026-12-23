@@ -27,6 +27,10 @@ struct VulkanEmbeddedFrame {
     // True when the color attachment is an sRGB format. Glyph coverage is then
     // reshaped so text keeps its gamma-space weight (see rectangle.frag).
     bool srgbTarget{false};
+    // True when the caller created the device with the dualSrcBlend feature.
+    // Subpixel glyphs then cover each stripe of a pixel separately; without it
+    // they are drawn with their average coverage.
+    bool dualSourceBlend{false};
 };
 
 // The caller owns every Vulkan handle and the active render pass. Destroy this
@@ -44,11 +48,17 @@ public:
     Texture createTexture(const TextureImage& image) override;
     void updateTexture(
         const Texture& texture, const TextureUpdate& update) override;
+    // Ask text engines created afterwards for subpixel (LCD) glyphs. Off by
+    // default: it suits ordinary RGB-stripe displays, not rotated or scaled
+    // output. Pair it with VulkanEmbeddedFrame::dualSourceBlend.
+    void setSubpixelText(bool enabled) noexcept { subpixelText_ = enabled; }
+    bool prefersSubpixelText() const noexcept override { return subpixelText_; }
 
 private:
     class Impl;
     std::unique_ptr<Impl> impl_;
     std::shared_ptr<detail::TextureReleaseState> textureReleaseState_;
+    bool subpixelText_{false};
 };
 
 } // namespace lotui

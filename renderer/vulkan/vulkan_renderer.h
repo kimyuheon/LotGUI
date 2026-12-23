@@ -35,6 +35,12 @@ public:
         const Texture& texture,
         const TextureUpdate& update) override;
 
+    // Subpixel (LCD) glyphs: on by default where the device can blend with a
+    // second source color, except on Apple (no LCD stripes on Retina screens).
+    // Call before the text engine is created; the engine reads it once.
+    void setSubpixelText(bool enabled) noexcept;
+    bool prefersSubpixelText() const noexcept override;
+
 private:
     class Impl;
     std::unique_ptr<Impl> impl_;

@@ -15,6 +15,9 @@ struct TextureReleaseState;
 enum class TextureFormat : std::uint8_t {
     R8Unorm,
     Rgba8Unorm,
+    // Subpixel (LCD) glyph coverage: red, green and blue hold the coverage of
+    // the pixel's three stripes, alpha their average.
+    LcdCoverage8,
 };
 
 struct TextureImage {
@@ -79,6 +82,11 @@ public:
     virtual void updateTexture(
         const Texture& texture,
         const TextureUpdate& update) = 0;
+    // Whether glyphs should be rasterized per subpixel stripe
+    // (TextureFormat::LcdCoverage8). A store that answers true draws such
+    // textures with per-channel blending when the target allows it and falls
+    // back to their average coverage otherwise.
+    virtual bool prefersSubpixelText() const noexcept { return false; }
 
 protected:
     TextureStore() = default;

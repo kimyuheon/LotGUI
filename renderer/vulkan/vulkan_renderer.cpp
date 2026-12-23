@@ -5,6 +5,7 @@
 #include "renderer/texture_private.h"
 #include "renderer/vulkan/vulkan_surface.h"
 
+#include "lotui/rectangle_dual_fragment_spirv.h"
 #include "lotui/rectangle_fragment_spirv.h"
 #include "lotui/rectangle_vertex_spirv.h"
 
@@ -220,6 +221,12 @@ public:
     std::shared_ptr<detail::TextureReleaseState> textureReleaseState() const {
         return textureReleaseState_;
     }
+    bool dualSourceBlend() const noexcept { return dualSource_; }
+#if defined(__APPLE__)
+    bool subpixelText{false};
+#else
+    bool subpixelText{true};
+#endif
 
 private:
     struct FrameSync {
@@ -305,6 +312,7 @@ private:
     VkInstance instance_{VK_NULL_HANDLE};
     VkSurfaceKHR surface_{VK_NULL_HANDLE};
     VkPhysicalDevice physicalDevice_{VK_NULL_HANDLE};
+    bool dualSource_{false};
     VkDevice device_{VK_NULL_HANDLE};
     std::uint32_t graphicsQueueFamily_{0};
     std::uint32_t presentQueueFamily_{0};
@@ -435,7 +443,12 @@ void VulkanRenderer::Impl::createDevice() {
         requiredExtensions.push_back(kPortabilitySubsetExtension);
     }
 
+    // dualSrcBlend lets subpixel glyphs blend each stripe separately.
+    VkPhysicalDeviceFeatures supported{};
+    vkGetPhysicalDeviceFeatures(physicalDevice_, &supported);
     VkPhysicalDeviceFeatures features{};
+    features.dualSrcBlend = supported.dualSrcBlend;
+    dualSource_ = supported.dualSrcBlend == VK_TRUE;
     VkDeviceCreateInfo createInfo{};
     createInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
     createInfo.queueCreateInfoCount = static_cast<std::uint32_t>(
@@ -1068,13 +1081,18 @@ PaintBatchPlan VulkanRenderer::Impl::uploadInstances(
         instance.parameters[0] = command.cornerRadius * scale;
         instance.parameters[1] =
             command.texture == invalidTextureId ? 0.0F : 1.0F;
-        if (command.texture != invalidTextureId &&
-            swapchainFormat_ == VK_FORMAT_B8G8R8A8_SRGB) {
-            // Glyph coverage into an sRGB swapchain: see rectangle.frag.
+        if (command.texture != invalidTextureId) {
+            // Glyph coverage, subpixel glyphs and sRGB swapchains: see
+            // rectangle.frag.
+            const bool srgb = swapchainFormat_ == VK_FORMAT_B8G8R8A8_SRGB;
             const auto found = textures_.find(command.texture);
-            if (found != textures_.end() &&
-                found->second.format == TextureFormat::R8Unorm) {
-                instance.parameters[1] = 2.0F;
+            if (found != textures_.end()) {
+                if (found->second.format == TextureFormat::LcdCoverage8) {
+                    instance.parameters[1] = srgb ? 4.0F : 3.0F;
+                } else if (srgb &&
+                    found->second.format == TextureFormat::R8Unorm) {
+                    instance.parameters[1] = 2.0F;
+                }
             }
         }
         instance.parameters[2] = 1.0F;
@@ -1303,9 +1321,13 @@ void VulkanRenderer::Impl::createGraphicsPipeline() {
     VkShaderModule fragmentShader = VK_NULL_HANDLE;
 
     try {
-        fragmentShader = createShaderModule(
-            generated::rectangleFragmentSpirv,
-            sizeof(generated::rectangleFragmentSpirv));
+        fragmentShader = dualSource_
+            ? createShaderModule(
+                  generated::rectangleDualFragmentSpirv,
+                  sizeof(generated::rectangleDualFragmentSpirv))
+            : createShaderModule(
+                  generated::rectangleFragmentSpirv,
+                  sizeof(generated::rectangleFragmentSpirv));
 
         VkPipelineShaderStageCreateInfo vertexStage{};
         vertexStage.sType =
@@ -1377,13 +1399,18 @@ void VulkanRenderer::Impl::createGraphicsPipeline() {
 
         VkPipelineColorBlendAttachmentState blendAttachment{};
         blendAttachment.blendEnable = VK_TRUE;
-        blendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
-        blendAttachment.dstColorBlendFactor =
-            VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+        // The dual-source shader writes premultiplied color and its blend
+        // weights to the second output — the same result for ordinary paint.
+        blendAttachment.srcColorBlendFactor = dualSource_
+            ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_SRC_ALPHA;
+        blendAttachment.dstColorBlendFactor = dualSource_
+            ? VK_BLEND_FACTOR_ONE_MINUS_SRC1_COLOR
+            : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
         blendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
         blendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-        blendAttachment.dstAlphaBlendFactor =
-            VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+        blendAttachment.dstAlphaBlendFactor = dualSource_
+            ? VK_BLEND_FACTOR_ONE_MINUS_SRC1_ALPHA
+            : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
         blendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
         blendAttachment.colorWriteMask =
             VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
@@ -1867,6 +1894,14 @@ VulkanRenderer::VulkanRenderer(PlatformWindow& window)
     : impl_(std::make_unique<Impl>(window)) {}
 
 VulkanRenderer::~VulkanRenderer() = default;
+
+void VulkanRenderer::setSubpixelText(bool enabled) noexcept {
+    impl_->subpixelText = enabled;
+}
+
+bool VulkanRenderer::prefersSubpixelText() const noexcept {
+    return impl_->subpixelText && impl_->dualSourceBlend();
+}
 
 void VulkanRenderer::drawFrame(
     const std::vector<PaintCommand>& paintCommands) {

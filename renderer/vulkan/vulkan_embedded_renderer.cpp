@@ -2,6 +2,7 @@
 
 #include "renderer/paint_batch.h"
 
+#include "lotui/rectangle_dual_fragment_spirv.h"
 #include "lotui/rectangle_fragment_spirv.h"
 #include "lotui/rectangle_vertex_spirv.h"
 
@@ -91,6 +92,7 @@ private:
     std::uint32_t queueFamily_{0};
     VkRenderPass renderPass_{VK_NULL_HANDLE};
     VkSampleCountFlagBits samples_{VK_SAMPLE_COUNT_1_BIT};
+    bool dualSource_{false};
     VkPipelineLayout layout_{VK_NULL_HANDLE};
     VkPipeline pipeline_{VK_NULL_HANDLE};
     VkDescriptorSetLayout textureLayout_{VK_NULL_HANDLE};
@@ -514,9 +516,11 @@ void VulkanEmbeddedRenderer::Impl::createPipeline(
         sizeof(generated::rectangleVertexSpirv));
     VkShaderModule fragment = VK_NULL_HANDLE;
     try {
-        fragment = createShader(
-            frame.device, generated::rectangleFragmentSpirv,
-            sizeof(generated::rectangleFragmentSpirv));
+        fragment = frame.dualSourceBlend
+            ? createShader(frame.device, generated::rectangleDualFragmentSpirv,
+                  sizeof(generated::rectangleDualFragmentSpirv))
+            : createShader(frame.device, generated::rectangleFragmentSpirv,
+                  sizeof(generated::rectangleFragmentSpirv));
 
         const VkPipelineShaderStageCreateInfo stages[] = {
             {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, nullptr,
@@ -578,13 +582,18 @@ void VulkanEmbeddedRenderer::Impl::createPipeline(
 
         VkPipelineColorBlendAttachmentState attachment{};
         attachment.blendEnable = VK_TRUE;
-        attachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
-        attachment.dstColorBlendFactor =
-            VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+        // The dual-source shader writes premultiplied color and its blend
+        // weights to the second output — the same result for ordinary paint.
+        attachment.srcColorBlendFactor = frame.dualSourceBlend
+            ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_SRC_ALPHA;
+        attachment.dstColorBlendFactor = frame.dualSourceBlend
+            ? VK_BLEND_FACTOR_ONE_MINUS_SRC1_COLOR
+            : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
         attachment.colorBlendOp = VK_BLEND_OP_ADD;
         attachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-        attachment.dstAlphaBlendFactor =
-            VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+        attachment.dstAlphaBlendFactor = frame.dualSourceBlend
+            ? VK_BLEND_FACTOR_ONE_MINUS_SRC1_ALPHA
+            : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
         attachment.alphaBlendOp = VK_BLEND_OP_ADD;
         attachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT |
             VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT |
@@ -642,6 +651,7 @@ void VulkanEmbeddedRenderer::Impl::createPipeline(
     vkDestroyShaderModule(device_, vertex, nullptr);
     renderPass_ = frame.renderPass;
     samples_ = frame.samples;
+    dualSource_ = frame.dualSourceBlend;
 }
 
 void VulkanEmbeddedRenderer::Impl::ensureBuffer(
@@ -718,7 +728,7 @@ void VulkanEmbeddedRenderer::Impl::draw(
     }
     ensureTextureResources(frame);
     if (renderPass_ != frame.renderPass || samples_ != frame.samples ||
-        pipeline_ == VK_NULL_HANDLE) {
+        dualSource_ != frame.dualSourceBlend || pipeline_ == VK_NULL_HANDLE) {
         vkDeviceWaitIdle(device_);
         if (pipeline_ != VK_NULL_HANDLE) {
             vkDestroyPipeline(device_, pipeline_, nullptr);
@@ -772,10 +782,16 @@ void VulkanEmbeddedRenderer::Impl::draw(
         float textureMode = 0.0F;
         if (command.texture != invalidTextureId) {
             const auto found = textures_.find(command.texture);
-            textureMode = frame.srgbTarget && found != textures_.end() &&
-                    found->second.image.format == TextureFormat::R8Unorm
-                ? 2.0F
-                : 1.0F;
+            const TextureFormat format = found != textures_.end()
+                ? found->second.image.format : TextureFormat::Rgba8Unorm;
+            if (format == TextureFormat::LcdCoverage8) {
+                textureMode = frame.srgbTarget ? 4.0F : 3.0F;   // see rectangle.frag
+            } else {
+                textureMode = frame.srgbTarget &&
+                        format == TextureFormat::R8Unorm
+                    ? 2.0F
+                    : 1.0F;
+            }
         }
         instances[i] = {{
             pixels.x, pixels.y, pixels.width, pixels.height},
